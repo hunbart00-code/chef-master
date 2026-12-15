@@ -26,6 +26,7 @@ import { sfx } from './sfx.js?v=20261127021108';
 import { loadSprites, spriteImg } from './sprites.js?v=20261127021108';
 import { ING_SPRITE } from './sprite-atlas.js?v=20261127021108';
 import { loadPx, pxImg, DISH_PX, ITEM_PX } from './px.js?v=20261127021108';
+const MATE = (() => { try { if (window.parent !== window && parent.location.origin === location.origin && parent.MATE_BRIDGE && parent.MATE_BRIDGE.who()) return parent.MATE_BRIDGE; } catch (e) { } return null; })();
 import { CHEF_PARTS, CHEF_PART_LABEL, defaultChefStyle, randomChefStyle, registerChef, chefSheetOf } from './chef-maker.js?v=20261127021108';
 
 const $ = (s) => document.querySelector(s);
@@ -214,9 +215,14 @@ function initTitle() {
   $('#selRatio').onchange = (e) => { settings.subjectRatio = e.target.value; saveSettings(settings); };
   $('#selTerm').value = settings.mathTerm || 'ALL';
   $('#selTerm').onchange = (e) => { settings.mathTerm = e.target.value; saveSettings(settings); };
+  if (MATE) {   // 메이트 통행증(12/15): 메이트 오락실에서 한 번 들어가면 다음부터 바로 입장
+    let k = null; try { k = JSON.parse(MATE.key('chef') || 'null'); } catch (e) { }
+    if (k && k.name && /^\d{4}$/.test(k.code || '')) { $('#selBan').value = k.ban; $('#selNo').value = k.no; $('#inpName').value = k.name; $('#inpCode').value = k.code; setTimeout(() => $('#btnLogin').click(), 400); }
+  }
 }
 
 function enterAccount(id, f, isNew = false) {
+  if (MATE && f && /^\d{4}$/.test(f.code || '')) MATE.setKey('chef', JSON.stringify({ ban: f.ban, no: f.no, name: f.name, code: f.code }));
   setSaveScope(id);
   engine.useScope(id);
   let s = loadShop();
