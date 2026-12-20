@@ -1,7 +1,7 @@
 // 픽셀 에셋 로더 (assets/px) — 모든 그림을 같은 1배 픽셀 격자로 관리
-import { PX_SRC, PX_ROOM, PX } from './px-atlas.js?v=20261220g';
-import { nativeDish } from './sprites.js?v=20261220g';
-import { SHOP_LEVELS } from './shop-levels.js?v=20261220g';
+import { PX_SRC, PX_ROOM, PX } from './px-atlas.js?v=20261220h';
+import { nativeDish } from './sprites.js?v=20261220h';
+import { SHOP_LEVELS } from './shop-levels.js?v=20261220h';
 
 const cache = {};
 const urls = {};
