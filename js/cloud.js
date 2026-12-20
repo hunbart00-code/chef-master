@@ -2,8 +2,8 @@
 // shops/{반-번호}      : 학생 가게 전체 (+ 이름, 코드 해시)
 // guestbooks/{자동ID}  : 칭찬 스티커 { to, from, sticker, at }
 // classes/{반}         : 교사 통제 { isPaused, subjectRatio, maxBranchUnlocked }
-import { firebaseConfig, isFirebaseEnabled } from './firebase-config.js?v=20261220f';
-import { BAN } from './ban.js?v=20261220f';
+import { firebaseConfig, isFirebaseEnabled } from './firebase-config.js?v=20261220g';
+import { BAN } from './ban.js?v=20261220g';
 const P = (...a) => (BAN.home ? a : ['x', BAN.key, ...a]);   // 다른 반은 x/반/ 아래
 
 const V = '10.12.2';
@@ -192,6 +192,39 @@ export async function cloudClassControl(ban, patch) {
   return F.setDoc(F.doc(db, ...P('classes', String(ban))), patch, { merge: true });
 }
 
+// ===== 선생님 비밀번호 6자리 (12/20) =====
+// tkf/main : 정해졌는지 표시(누구나 읽기) · tkh/main : 확인값(못 읽음) · tses/{로그인} : 선생님 접속(12시간)
+const tScope = () => (BAN.home ? 'home' : BAN.key);
+const myUid = () => auth && auth.currentUser && auth.currentUser.uid;
+export async function cloudTeacherState() {
+  if (!db) return { err: 'net' };
+  try { return { ok: true, set: (await F.getDoc(F.doc(db, ...P('tkf', 'main')))).exists() }; } catch (e) { return { err: 'net' }; }
+}
+export async function cloudTeacherLogin(pw, first) {
+  if (!db || !myUid()) return { err: 'net' };
+  const h = await sha('chef:teacher:' + tScope() + ':' + pw);
+  if (first) {
+    try { const b = F.writeBatch(db); b.set(F.doc(db, ...P('tkf', 'main')), { at: Date.now() }); b.set(F.doc(db, ...P('tkh', 'main')), { h }); await b.commit(); }
+    catch (e) { return { err: e && e.code === 'permission-denied' ? 'taken' : 'net' }; }
+  }
+  try { await F.setDoc(F.doc(db, ...P('tses', myUid())), { h, at: F.serverTimestamp() }); return { ok: true }; }
+  catch (e) { return { err: e && e.code === 'permission-denied' ? 'pin' : 'net' }; }
+}
+export async function cloudTeacherOut() { if (db && myUid()) try { await F.deleteDoc(F.doc(db, ...P('tses', myUid()))); } catch (e) { /* 무시 */ } }
+/** 코드를 정한 학생(반-번호) 모음 */
+export async function cloudCodeFlags() {
+  if (!db) return new Set();
+  const r = await F.getDocs(F.collection(db, ...P('csf')));
+  return new Set(r.docs.map((d) => d.id));
+}
+/** 선생님: 학생 코드 초기화 → 학생이 다음에 넣는 6자리가 새 코드 (예전 4자리 가게는 예전 확인값도 지움) */
+export async function cloudCodeReset(id, legacy) {
+  const b = F.writeBatch(db);
+  b.delete(F.doc(db, ...P('csf', id))); b.delete(F.doc(db, ...P('csh', id)));
+  if (legacy) b.update(F.doc(db, ...P('shops', id)), { codeHash: F.deleteField() });
+  await b.commit();
+}
+
 /** 선생님 구글 로그인 → 선생님 명단(config/admins)에 있는지 확인 */
 export async function cloudTeacherSignIn() {
   if (!db) throw new Error('offline');
@@ -226,5 +259,5 @@ export async function cloudResetCode(id) {
 export async function cloudClassShops(ban) {
   if (!db) return [];
   const res = await F.getDocs(F.query(F.collection(db, ...P('shops')), F.where('ban', '==', Number(ban))));
-  return res.docs.map((d) => { const s = d.data(); const reset = s.codeHash === null; delete s.codeHash; return { ...s, id: d.id, codeReset: reset }; });
+  return res.docs.map((d) => { const s = d.data(); const reset = s.codeHash === null, legacy = typeof s.codeHash === 'string'; delete s.codeHash; return { ...s, id: d.id, codeReset: reset, legacy }; });
 }

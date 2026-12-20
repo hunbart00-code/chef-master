@@ -16,6 +16,34 @@ service cloud.firestore {
         || get(/databases/$(database)/documents/classes/$(ban)).data.get('chatOff', false) != true;
     }
 
+    // 12/20 선생님 비밀번호 6자리: tkf/main(정해짐, 읽기 가능) · tkh/main(확인값, 못 읽음) · tses/{로그인}(12시간)
+    function tHere() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/tses/$(request.auth.uid)) && exists(/databases/$(database)/documents/tkh/main)
+        && get(/databases/$(database)/documents/tses/$(request.auth.uid)).data.h == get(/databases/$(database)/documents/tkh/main).data.h
+        && get(/databases/$(database)/documents/tses/$(request.auth.uid)).data.at > request.time - duration.value(12, 'h');
+    }
+    match /tkf/{d} {
+      allow read: if true;
+      allow create: if request.auth != null && d == 'main' && request.resource.data.keys().hasOnly(['at'])
+        && !exists(/databases/$(database)/documents/tkh/main) && existsAfter(/databases/$(database)/documents/tkh/main);
+      allow update: if false;
+      allow delete: if isTeacher();
+    }
+    match /tkh/{d} {
+      allow read: if false;
+      allow create: if request.auth != null && d == 'main' && request.resource.data.keys().hasOnly(['h'])
+        && request.resource.data.h is string && request.resource.data.h.size() == 64
+        && !exists(/databases/$(database)/documents/tkf/main) && existsAfter(/databases/$(database)/documents/tkf/main);
+      allow update: if false;
+      allow delete: if isTeacher();
+    }
+    match /tses/{uid} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['h', 'at']) && request.resource.data.at == request.time
+        && exists(/databases/$(database)/documents/tkh/main) && get(/databases/$(database)/documents/tkh/main).data.h == request.resource.data.h;
+    }
     // 12/20 학생 코드 6자리: csf(정해짐 표시, 읽기 가능) · csh(확인값, 못 읽음) · cown/{로그인}(이 크롬북의 가게)
     function owns(id) {
       return request.auth != null
@@ -27,14 +55,14 @@ service cloud.firestore {
       allow create: if request.auth != null && request.resource.data.keys().hasOnly(['at']) && id.matches('^[0-9]{1,2}-[0-9]{1,2}$')
         && !exists(/databases/$(database)/documents/csh/$(id)) && existsAfter(/databases/$(database)/documents/csh/$(id));
       allow update: if false;
-      allow delete: if isTeacher();
+      allow delete: if isTeacher() || tHere();
     }
     match /csh/{id} {
       allow read: if false;
       allow create: if request.auth != null && request.resource.data.keys().hasOnly(['h']) && request.resource.data.h is string && request.resource.data.h.size() == 64
         && !exists(/databases/$(database)/documents/csf/$(id)) && existsAfter(/databases/$(database)/documents/csf/$(id));
       allow update: if false;
-      allow delete: if isTeacher();
+      allow delete: if isTeacher() || tHere();
     }
     match /cown/{uid} {
       allow read, delete: if request.auth != null && request.auth.uid == uid;
@@ -47,7 +75,8 @@ service cloud.firestore {
       allow read: if true;
       allow create: if owns(id) && request.resource.data.keys().hasAll(['name', 'ban', 'no'])
         && id == string(request.resource.data.ban) + '-' + string(request.resource.data.no);
-      allow update: if owns(id) || isTeacher();   // 학생: 코드로 들어온 크롬북만 자기 가게 저장
+      allow update: if owns(id) || isTeacher()   // 학생: 코드로 들어온 크롬북만 자기 가게 저장
+        || (tHere() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['codeHash']));   // 선생님: 예전 코드 초기화
       allow delete: if isTeacher();
     }
     match /guestbooks/{gid} {
@@ -105,6 +134,34 @@ service cloud.firestore {
         return !exists(/databases/$(database)/documents/x/$(bk)/classes/$(ban))
           || get(/databases/$(database)/documents/x/$(bk)/classes/$(ban)).data.get('chatOff', false) != true;
       }
+      // 12/20 선생님 비밀번호 6자리: tkf/main(정해짐, 읽기 가능) · tkh/main(확인값, 못 읽음) · tses/{로그인}(12시간)
+      function tHereX() {
+        return request.auth != null
+          && exists(/databases/$(database)/documents/x/$(bk)/tses/$(request.auth.uid)) && exists(/databases/$(database)/documents/x/$(bk)/tkh/main)
+          && get(/databases/$(database)/documents/x/$(bk)/tses/$(request.auth.uid)).data.h == get(/databases/$(database)/documents/x/$(bk)/tkh/main).data.h
+          && get(/databases/$(database)/documents/x/$(bk)/tses/$(request.auth.uid)).data.at > request.time - duration.value(12, 'h');
+      }
+      match /tkf/{d} {
+        allow read: if true;
+        allow create: if request.auth != null && d == 'main' && request.resource.data.keys().hasOnly(['at'])
+          && !exists(/databases/$(database)/documents/x/$(bk)/tkh/main) && existsAfter(/databases/$(database)/documents/x/$(bk)/tkh/main);
+        allow update: if false;
+        allow delete: if isTeacher();
+      }
+      match /tkh/{d} {
+        allow read: if false;
+        allow create: if request.auth != null && d == 'main' && request.resource.data.keys().hasOnly(['h'])
+          && request.resource.data.h is string && request.resource.data.h.size() == 64
+          && !exists(/databases/$(database)/documents/x/$(bk)/tkf/main) && existsAfter(/databases/$(database)/documents/x/$(bk)/tkf/main);
+        allow update: if false;
+        allow delete: if isTeacher();
+      }
+      match /tses/{uid} {
+        allow read, delete: if request.auth != null && request.auth.uid == uid;
+        allow create, update: if request.auth != null && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['h', 'at']) && request.resource.data.at == request.time
+          && exists(/databases/$(database)/documents/x/$(bk)/tkh/main) && get(/databases/$(database)/documents/x/$(bk)/tkh/main).data.h == request.resource.data.h;
+      }
       function ownsX(id) {
         return request.auth != null
           && exists(/databases/$(database)/documents/x/$(bk)/cown/$(request.auth.uid))
@@ -115,14 +172,14 @@ service cloud.firestore {
         allow create: if request.auth != null && request.resource.data.keys().hasOnly(['at']) && id.matches('^[0-9]{1,2}-[0-9]{1,2}$')
           && !exists(/databases/$(database)/documents/x/$(bk)/csh/$(id)) && existsAfter(/databases/$(database)/documents/x/$(bk)/csh/$(id));
         allow update: if false;
-        allow delete: if isTeacher();
+        allow delete: if isTeacher() || tHereX();
       }
       match /csh/{id} {
         allow read: if false;
         allow create: if request.auth != null && request.resource.data.keys().hasOnly(['h']) && request.resource.data.h is string && request.resource.data.h.size() == 64
           && !exists(/databases/$(database)/documents/x/$(bk)/csf/$(id)) && existsAfter(/databases/$(database)/documents/x/$(bk)/csf/$(id));
         allow update: if false;
-        allow delete: if isTeacher();
+        allow delete: if isTeacher() || tHereX();
       }
       match /cown/{uid} {
         allow read, delete: if request.auth != null && request.auth.uid == uid;
@@ -135,7 +192,8 @@ service cloud.firestore {
         allow read: if true;
         allow create: if ownsX(id) && request.resource.data.keys().hasAll(['name', 'ban', 'no'])
           && id == string(request.resource.data.ban) + '-' + string(request.resource.data.no);
-        allow update: if ownsX(id) || isTeacher();
+        allow update: if ownsX(id) || isTeacher()
+          || (tHereX() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['codeHash']));
         allow delete: if isTeacher();
       }
       match /guestbooks/{gid} {

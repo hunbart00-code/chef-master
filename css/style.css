@@ -238,6 +238,24 @@ img.pximg { image-rendering: pixelated; vertical-align: middle; }
 .help-box h2 { color: var(--gold); }
 .help-box ol { padding-left: 20px; line-height: 1.6; }
 .confirm-box { max-width: 400px; text-align: center; }
+/* 12/20 선생님: 비밀번호 6자리 → 반별 학생 목록·코드 초기화 */
+.tch-open { align-self: center; }
+.tch-box { width: min(720px, 94vw); max-height: 92vh; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
+.tch-box h2 { margin: 0; color: var(--gold); }
+.tch-login { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.tch-login input { width: 220px; font-size: 22px; text-align: center; letter-spacing: 6px; padding: 6px; border: 2px solid #8a5a32; border-radius: 3px; background: #f3e2c0; color: #2a160b; user-select: text; }
+.tch-login input::placeholder { letter-spacing: 0; font-size: 17px; }
+.tch-top select { border: 2px solid #8a5a32; border-radius: 3px; background: #f3e2c0; color: #2a160b; }
+.tch-login p { min-height: 1.3em; margin: 0; }
+.tch-btns { display: flex; justify-content: center; gap: 10px; }
+.tch-desk { width: 100%; display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+.tch-top { display: flex; justify-content: center; align-items: center; gap: 10px; }
+.tch-top select { font-size: 18px; padding: 4px 8px; }
+.tch-list { overflow: auto; max-height: 64vh; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 6px; }
+.tch-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 6px 8px; border: 2px solid rgba(255, 220, 150, 0.35); border-radius: 6px; min-width: 0; }
+.tch-row .who { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; }
+.tch-row .px-btn { flex: none; }
+.tch-empty { grid-column: 1 / -1; padding: 16px; }
 .confirm-box .row { display: flex; gap: 10px; justify-content: center; margin-top: 10px; }
 
 /* ---------- 퀴즈 ---------- */

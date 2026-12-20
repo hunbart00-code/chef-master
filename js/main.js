@@ -8,27 +8,29 @@ import {
   INGREDIENTS, MENUS, ITEMS, FRIDGE_LEVELS, RESCUE_BASE, RESCUE_PER_CORRECT, won,
   hireStaff, fireStaff, staffOf, totalWages, sellIngredient, clearFridge, missingHint, setSaveScope,
   expandShop, nextShopLevel, buffSummary,
-} from './shop-engine.js?v=20261220f';
-import { SHOP_LEVELS, gridOf } from './shop-levels.js?v=20261220f';
-import { tryLogin, createAccount, lastLogin, hash, accountId, rememberServerAccount, loadAccounts } from './account.js?v=20261220f';
-import { liveKickGuest, liveClassControl, serverClosed, initLive, liveLogin, liveLogout, liveMode, liveSceneReady, liveVisitStart, liveVisitSticker, liveVisitEnd, isOnline, presenceOf } from './live.js?v=20261220f';
-import { ERAS, eraOf, eraById, dexListOf, dexReward, MODERN_NAMES } from './data-eras.js?v=20261220f';
-import { ensureEra, isUnlocked, eraReq, checkUnlocks, travel, dexProgress, claimDex } from './era-engine.js?v=20261220f';
-import { registerEraArt, ERA_PEOPLE } from './era-art.js?v=20261220f';
-import { initTitleBg, showTitleBg, dimTitleBg } from './title-bg.js?v=20261220f';
-import { initCloud, cloudOn, cloudGetShop, cloudSaveShop, cloudRefreshClass, cloudWatchClass, cloudCodeSet, cloudClaim, cloudWait, cloudMe } from './cloud.js?v=20261220f';
-import { syncGuestbook, STICKERS, stickerById, listClassmates, cheersLeftToday, cheeredToday, sendCheer, guestbookOf, pullIncomingCheers, ranking, RANKINGS, isDemo, CHEERS_PER_DAY } from './social-engine.js?v=20261220f';
-import { STAFF_ROLES, STAFF_ORDER, speedStars } from './data-staff.js?v=20261220f';
-import { QuizEngine } from './quiz-engine.js?v=20261220f';
-import { QuizUI } from './quiz-ui.js?v=20261220f';
-import { Business } from './business.js?v=20261220f';
-import { sfx } from './sfx.js?v=20261220f';
-import { loadSprites, spriteImg } from './sprites.js?v=20261220f';
-import { ING_SPRITE } from './sprite-atlas.js?v=20261220f';
-import { loadPx, pxImg, DISH_PX, ITEM_PX } from './px.js?v=20261220f';
+} from './shop-engine.js?v=20261220g';
+import { SHOP_LEVELS, gridOf } from './shop-levels.js?v=20261220g';
+import { tryLogin, createAccount, lastLogin, hash, accountId, rememberServerAccount, loadAccounts } from './account.js?v=20261220g';
+import { liveKickGuest, liveClassControl, serverClosed, initLive, liveLogin, liveLogout, liveMode, liveSceneReady, liveVisitStart, liveVisitSticker, liveVisitEnd, isOnline, presenceOf } from './live.js?v=20261220g';
+import { ERAS, eraOf, eraById, dexListOf, dexReward, MODERN_NAMES } from './data-eras.js?v=20261220g';
+import { ensureEra, isUnlocked, eraReq, checkUnlocks, travel, dexProgress, claimDex } from './era-engine.js?v=20261220g';
+import { registerEraArt, ERA_PEOPLE } from './era-art.js?v=20261220g';
+import { initTitleBg, showTitleBg, dimTitleBg } from './title-bg.js?v=20261220g';
+import { initCloud, cloudOn, cloudGetShop, cloudSaveShop, cloudRefreshClass, cloudWatchClass, cloudCodeSet, cloudClaim, cloudWait, cloudMe, cloudTeacherState, cloudTeacherLogin, cloudTeacherOut, cloudCodeFlags, cloudCodeReset, cloudClassShops } from './cloud.js?v=20261220g';
+import { syncGuestbook, STICKERS, stickerById, listClassmates, cheersLeftToday, cheeredToday, sendCheer, guestbookOf, pullIncomingCheers, ranking, RANKINGS, isDemo, CHEERS_PER_DAY } from './social-engine.js?v=20261220g';
+import { STAFF_ROLES, STAFF_ORDER, speedStars } from './data-staff.js?v=20261220g';
+import { QuizEngine } from './quiz-engine.js?v=20261220g';
+import { QuizUI } from './quiz-ui.js?v=20261220g';
+import { Business } from './business.js?v=20261220g';
+import { sfx } from './sfx.js?v=20261220g';
+import { loadSprites, spriteImg } from './sprites.js?v=20261220g';
+import { ING_SPRITE } from './sprite-atlas.js?v=20261220g';
+import { loadPx, pxImg, DISH_PX, ITEM_PX } from './px.js?v=20261220g';
+const MATE_T = (() => { try { const B = window.parent !== window && parent.location.origin === location.origin && parent.MATE_BRIDGE; if (B && B.teacher && B.teacher()) return B; } catch (e) { } return null; })();   // 12/20 메이트 선생님
+const escT = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const MATE = (() => { try { if (window.parent !== window && parent.location.origin === location.origin && parent.MATE_BRIDGE && parent.MATE_BRIDGE.who()) return parent.MATE_BRIDGE; } catch (e) { } return null; })();
-import { BAN } from './ban.js?v=20261220f';
-import { CHEF_PARTS, CHEF_PART_LABEL, defaultChefStyle, randomChefStyle, registerChef, chefSheetOf } from './chef-maker.js?v=20261220f';
+import { BAN } from './ban.js?v=20261220g';
+import { CHEF_PARTS, CHEF_PART_LABEL, defaultChefStyle, randomChefStyle, registerChef, chefSheetOf } from './chef-maker.js?v=20261220g';
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
@@ -250,6 +252,7 @@ function initTitle() {
     $('#helpModal').hidden = false;
   };
   for (const id of ['#inpName', '#inpCode']) $(id).addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#btnLogin').click(); });
+  bindTeacherDesk();
   $('#selRatio').onchange = (e) => { settings.subjectRatio = e.target.value; saveSettings(settings); };
   $('#selTerm').value = settings.mathTerm || 'ALL';
   $('#selTerm').onchange = (e) => { settings.mathTerm = e.target.value; saveSettings(settings); };
@@ -257,6 +260,66 @@ function initTitle() {
     let k = null; try { k = JSON.parse(MATE.key('chef') || 'null'); } catch (e) { }
     if (k && k.name && /^(\d{4}|\d{6})$/.test(k.code || '')) { $('#selBan').value = k.ban; $('#selNo').value = k.no; $('#inpName').value = k.name; $('#inpCode').value = k.code; setTimeout(() => $('#btnLogin').click(), 400); }
   }
+}
+
+// ---------- 선생님 (12/20): 비밀번호 6자리 → 반별 학생 목록 · 비밀번호(코드) 초기화 ----------
+function bindTeacherDesk() {
+  const T = { first: false, arm: null };
+  const msg = (t) => { $('#tchMsg').textContent = t || ''; };
+  const open = async () => {
+    $('#tchModal').hidden = false; $('#tchDesk').hidden = true; $('#tchLogin').hidden = false;
+    $('#tchPw').value = ''; $('#tchPw1').value = ''; $('#tchPw1').hidden = true; msg('');
+    await cloudWait();
+    if (!cloudOn()) { msg('학급 서버에 연결하지 못했어요.'); return; }
+    const s = await cloudTeacherState();
+    if (s.err) { msg('학급 서버에 연결하지 못했어요.'); return; }
+    T.first = !s.set;
+    if (T.first && !BAN.home) { msg('선생님 계정이 없습니다'); return; }
+    $('#tchPw1').hidden = !T.first; $('#tchPw').placeholder = T.first ? '한 번 더' : '비밀번호 6자리';
+    (T.first ? $('#tchPw1') : $('#tchPw')).focus();
+    const k = MATE_T && MATE_T.tKey('chef');
+    if (k && !T.first) { $('#tchPw').value = k; go(); }
+  };
+  const go = async () => {
+    const pw = $('#tchPw').value;
+    if (T.first && !BAN.home) return;
+    if (!/^\d{6}$/.test(pw) || (T.first && !/^\d{6}$/.test($('#tchPw1').value))) { msg('비밀번호 6자리'); return; }
+    if (T.first && $('#tchPw1').value !== pw) { msg('두 비밀번호가 달라요'); $('#tchPw').value = ''; return; }
+    $('#tchGo').disabled = true;
+    const r = await cloudTeacherLogin(pw, T.first);
+    $('#tchGo').disabled = false;
+    if (r.err) { msg(r.err === 'pin' ? '비밀번호가 달라요' : r.err === 'taken' ? '이미 선생님 비밀번호가 있어요' : '학급 서버에 연결하지 못했어요.'); $('#tchPw').value = ''; if (r.err === 'taken') open(); return; }
+    if (MATE_T) MATE_T.setTKey('chef', pw);
+    $('#tchLogin').hidden = true; $('#tchDesk').hidden = false; list();
+  };
+  const list = async () => {
+    const ban = Number($('#tchBan').value), box = $('#tchList');
+    box.innerHTML = '<p class="muted tch-empty">불러오는 중…</p>';
+    let shops = [], flags = new Set();
+    try { [shops, flags] = await Promise.all([cloudClassShops(ban), cloudCodeFlags()]); }
+    catch (e) { console.warn(e); box.innerHTML = '<p class="tch-empty">학생 목록을 못 불러왔어요.</p>'; return; }
+    shops.sort((a, b) => a.no - b.no);
+    if (!shops.length) { box.innerHTML = '<p class="muted tch-empty">아직 이 반에 가게를 만든 학생이 없어요.</p>'; return; }
+    box.innerHTML = shops.map((s) => { const has = flags.has(s.id) || s.legacy;
+      return `<div class="tch-row"><span class="who">${s.no}번 ${escT(s.name)}</span><button class="px-btn small" type="button" data-reset="${escT(s.id)}" data-legacy="${s.legacy ? 1 : ''}"${has ? '' : ' disabled'}>${has ? '비밀번호 초기화' : '초기화됨'}</button></div>`; }).join('');
+    box.querySelectorAll('[data-reset]').forEach((b) => { b.onclick = async () => {
+      if (T.arm !== b.dataset.reset) { T.arm = b.dataset.reset; b.textContent = '한 번 더'; return; }
+      T.arm = null; b.disabled = true;
+      try { await cloudCodeReset(b.dataset.reset, !!b.dataset.legacy); b.textContent = '초기화됨'; toast('초기화했어요. 학생이 다음에 넣는 6자리가 새 비밀번호예요.'); }
+      catch (e) { console.warn(e); b.disabled = false; b.textContent = '비밀번호 초기화'; toast('초기화하지 못했어요.'); }
+    }; });
+  };
+  $('#tchBan').innerHTML = $('#selBan').innerHTML;
+  $('#tchBan').onchange = list;
+  $('#btnTch').onclick = open;
+  $('#tchGo').onclick = go;
+  ['#tchPw', '#tchPw1'].forEach((id) => {
+    $(id).addEventListener('input', (e) => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6); });
+    $(id).addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') { if (id === '#tchPw1') $('#tchPw').focus(); else go(); } });
+  });
+  $('#tchClose').onclick = () => { $('#tchModal').hidden = true; };
+  $('#tchOut').onclick = async () => { await cloudTeacherOut(); $('#tchModal').hidden = true; };
+  if (MATE_T) setTimeout(open, 600);
 }
 
 function enterAccount(id, f, isNew = false) {
