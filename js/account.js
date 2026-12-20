@@ -2,7 +2,7 @@
 // - 처음 입장: 그 코드로 계정 생성 / 다음부터: 네 가지가 모두 맞아야 입장
 // - 크롬북을 여럿이 같이 써도 반·번호마다 가게 저장이 따로 됨
 // - 3차(Firebase)에서는 같은 정보로 학급 서버에 로그인
-import { BAN } from './ban.js?v=20261220c';
+import { BAN } from './ban.js?v=20261220d';
 const ACC_KEY = 'chefmaster_accounts_v1' + (BAN.home ? '' : ':' + BAN.key);
 const LAST_KEY = 'chefmaster_last_login_v1' + (BAN.home ? '' : ':' + BAN.key);
 
@@ -30,7 +30,7 @@ export function validate({ ban, no, name, code }) {
   if (!(Number(no) >= 1 && Number(no) <= (BAN.home ? 25 : 30))) return '번호를 골라 주세요.';
   if (!name || name.trim().length < 1) return '이름을 입력해 주세요.';
   if (name.trim().length > 10) return '이름은 10글자까지예요.';
-  if (!/^\d{4}$/.test(code)) return '코드는 숫자 4자리예요.';
+  if (!/^(\d{4}|\d{6})$/.test(code)) return '코드는 숫자 6자리예요.';   // 4자리는 예전 계정만
   return null;
 }
 
@@ -43,11 +43,11 @@ export function tryLogin({ ban, no, name, code }) {
   if (err) return { ok: false, reason: err };
   const id = accountId(ban, no);
   const acc = loadAccounts()[id];
-  if (!acc) return { ok: true, isNew: true, id };
+  if (!acc) return code.length === 6 ? { ok: true, isNew: true, id } : { ok: false, reason: '코드는 숫자 6자리예요.' };
   if (acc.name !== name.trim()) return { ok: false, reason: `${ban}반 ${no}번은 다른 이름으로 등록돼 있어요. 반·번호를 확인해 주세요.` };
   if (acc.code !== hash(code)) return { ok: false, reason: '코드가 달라요. 다시 입력해 주세요.' };
   rememberLogin(ban, no, name);
-  return { ok: true, isNew: false, id };
+  return { ok: true, isNew: false, id, old4: code.length === 4 };
 }
 
 /** 서버(Firebase) 계정을 이 기기에도 등록 (다음부터 오프라인 로그인 가능) */

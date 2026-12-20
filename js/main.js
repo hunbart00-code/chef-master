@@ -8,27 +8,27 @@ import {
   INGREDIENTS, MENUS, ITEMS, FRIDGE_LEVELS, RESCUE_BASE, RESCUE_PER_CORRECT, won,
   hireStaff, fireStaff, staffOf, totalWages, sellIngredient, clearFridge, missingHint, setSaveScope,
   expandShop, nextShopLevel, buffSummary,
-} from './shop-engine.js?v=20261220c';
-import { SHOP_LEVELS, gridOf } from './shop-levels.js?v=20261220c';
-import { tryLogin, createAccount, lastLogin, hash, accountId, rememberServerAccount } from './account.js?v=20261220c';
-import { liveKickGuest, liveClassControl, serverClosed, initLive, liveLogin, liveLogout, liveMode, liveSceneReady, liveVisitStart, liveVisitSticker, liveVisitEnd, isOnline, presenceOf } from './live.js?v=20261220c';
-import { ERAS, eraOf, eraById, dexListOf, dexReward, MODERN_NAMES } from './data-eras.js?v=20261220c';
-import { ensureEra, isUnlocked, eraReq, checkUnlocks, travel, dexProgress, claimDex } from './era-engine.js?v=20261220c';
-import { registerEraArt, ERA_PEOPLE } from './era-art.js?v=20261220c';
-import { initTitleBg, showTitleBg, dimTitleBg } from './title-bg.js?v=20261220c';
-import { initCloud, cloudOn, cloudGetShop, cloudSaveShop, cloudRefreshClass, cloudWatchClass } from './cloud.js?v=20261220c';
-import { syncGuestbook, STICKERS, stickerById, listClassmates, cheersLeftToday, cheeredToday, sendCheer, guestbookOf, pullIncomingCheers, ranking, RANKINGS, isDemo, CHEERS_PER_DAY } from './social-engine.js?v=20261220c';
-import { STAFF_ROLES, STAFF_ORDER, speedStars } from './data-staff.js?v=20261220c';
-import { QuizEngine } from './quiz-engine.js?v=20261220c';
-import { QuizUI } from './quiz-ui.js?v=20261220c';
-import { Business } from './business.js?v=20261220c';
-import { sfx } from './sfx.js?v=20261220c';
-import { loadSprites, spriteImg } from './sprites.js?v=20261220c';
-import { ING_SPRITE } from './sprite-atlas.js?v=20261220c';
-import { loadPx, pxImg, DISH_PX, ITEM_PX } from './px.js?v=20261220c';
+} from './shop-engine.js?v=20261220d';
+import { SHOP_LEVELS, gridOf } from './shop-levels.js?v=20261220d';
+import { tryLogin, createAccount, lastLogin, hash, accountId, rememberServerAccount } from './account.js?v=20261220d';
+import { liveKickGuest, liveClassControl, serverClosed, initLive, liveLogin, liveLogout, liveMode, liveSceneReady, liveVisitStart, liveVisitSticker, liveVisitEnd, isOnline, presenceOf } from './live.js?v=20261220d';
+import { ERAS, eraOf, eraById, dexListOf, dexReward, MODERN_NAMES } from './data-eras.js?v=20261220d';
+import { ensureEra, isUnlocked, eraReq, checkUnlocks, travel, dexProgress, claimDex } from './era-engine.js?v=20261220d';
+import { registerEraArt, ERA_PEOPLE } from './era-art.js?v=20261220d';
+import { initTitleBg, showTitleBg, dimTitleBg } from './title-bg.js?v=20261220d';
+import { initCloud, cloudOn, cloudGetShop, cloudSaveShop, cloudRefreshClass, cloudWatchClass } from './cloud.js?v=20261220d';
+import { syncGuestbook, STICKERS, stickerById, listClassmates, cheersLeftToday, cheeredToday, sendCheer, guestbookOf, pullIncomingCheers, ranking, RANKINGS, isDemo, CHEERS_PER_DAY } from './social-engine.js?v=20261220d';
+import { STAFF_ROLES, STAFF_ORDER, speedStars } from './data-staff.js?v=20261220d';
+import { QuizEngine } from './quiz-engine.js?v=20261220d';
+import { QuizUI } from './quiz-ui.js?v=20261220d';
+import { Business } from './business.js?v=20261220d';
+import { sfx } from './sfx.js?v=20261220d';
+import { loadSprites, spriteImg } from './sprites.js?v=20261220d';
+import { ING_SPRITE } from './sprite-atlas.js?v=20261220d';
+import { loadPx, pxImg, DISH_PX, ITEM_PX } from './px.js?v=20261220d';
 const MATE = (() => { try { if (window.parent !== window && parent.location.origin === location.origin && parent.MATE_BRIDGE && parent.MATE_BRIDGE.who()) return parent.MATE_BRIDGE; } catch (e) { } return null; })();
-import { BAN } from './ban.js?v=20261220c';
-import { CHEF_PARTS, CHEF_PART_LABEL, defaultChefStyle, randomChefStyle, registerChef, chefSheetOf } from './chef-maker.js?v=20261220c';
+import { BAN } from './ban.js?v=20261220d';
+import { CHEF_PARTS, CHEF_PART_LABEL, defaultChefStyle, randomChefStyle, registerChef, chefSheetOf } from './chef-maker.js?v=20261220d';
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
@@ -169,16 +169,34 @@ function initTitle() {
   chefStyle = randomChefStyle();
   bindCustomizer($('#chefCustomNew'), () => chefStyle, (s) => { chefStyle = s; });
   const form = () => ({ ban: $('#selBan').value, no: $('#selNo').value, name: $('#inpName').value.trim(), code: $('#inpCode').value.trim() });
+  let newCode = null;   // 예전 4자리 계정: 맞으면 새 6자리 코드를 정함
+  const askNewCode = (f) => {
+    newCode = { ...f };
+    if (MATE) { const nc = String(Math.floor(Math.random() * 1000000)).padStart(6, '0'); $('#inpCode').value = nc; setTimeout(() => $('#btnLogin').click(), 50); return; }
+    $('#inpCode').value = ''; $('#inpCode').placeholder = '새 코드 6자리'; $('#inpCode').focus(); toast('새 코드 6자리를 정해 주세요.');
+  };
   $('#btnLogin').onclick = async () => {
-    const f = form();
+    let f = form();
     if (serverClosed()) { toast('지금은 선생님이 게임 문을 닫았어요. 🔒'); return; }
+    if (newCode) {
+      if (!/^\d{6}$/.test(f.code)) { toast('코드는 숫자 6자리예요.'); sfx.play('wrong'); return; }
+      f = { ...newCode, code: f.code }; newCode = null; $('#inpCode').placeholder = '숫자 6자리';
+      rememberServerAccount({ ...f, codeHash: hash(f.code) });
+      myCodeHash = hash(f.code);
+      const id = accountId(f.ban, f.no);
+      if (cloudOn()) { try { const remote = await cloudGetShop(id); if (remote) { setSaveScope(id); delete remote.codeHash; saveShop({ ...remote, version: 1 }); } } catch (e) { /* 이 기기 기록으로 */ } }
+      enterAccount(id, f);
+      return;
+    }
     // 서버 모드: 서버에 있는 가게로 확인 (다른 기기에서 만든 계정도 로그인)
-    if (cloudOn() && f.name && /^\d{4}$/.test(f.code)) {
+    if (cloudOn() && f.name && /^(\d{4}|\d{6})$/.test(f.code)) {
       try {
         const remote = await cloudGetShop(accountId(f.ban, f.no));
         if (remote) {
           if (remote.name !== f.name) { toast(`${f.ban}반 ${f.no}번은 다른 이름으로 등록돼 있어요.`); sfx.play('wrong'); return; }
           if (remote.codeHash && remote.codeHash !== hash(f.code)) { toast('코드가 달라요. 다시 입력해 주세요.'); sfx.play('wrong'); return; }
+          if (f.code.length === 4 && remote.cv !== 6) { askNewCode(f); return; }
+          if (f.code.length === 4) { toast('코드가 달라요. 다시 입력해 주세요.'); sfx.play('wrong'); return; }
           rememberServerAccount({ ...f, codeHash: hash(f.code) });
           myCodeHash = hash(f.code);
           const id = accountId(f.ban, f.no);
@@ -201,6 +219,7 @@ function initTitle() {
       renderCustomizer($('#chefCustomNew'), chefStyle);
       return;
     }
+    if (r.old4) { askNewCode(f); return; }
     myCodeHash = hash(f.code);
     enterAccount(r.id, f);
   };
@@ -218,17 +237,17 @@ function initTitle() {
   $('#selTerm').onchange = (e) => { settings.mathTerm = e.target.value; saveSettings(settings); };
   if (MATE) {   // 메이트 통행증(12/15): 메이트 오락실에서 한 번 들어가면 다음부터 바로 입장
     let k = null; try { k = JSON.parse(MATE.key('chef') || 'null'); } catch (e) { }
-    if (k && k.name && /^\d{4}$/.test(k.code || '')) { $('#selBan').value = k.ban; $('#selNo').value = k.no; $('#inpName').value = k.name; $('#inpCode').value = k.code; setTimeout(() => $('#btnLogin').click(), 400); }
+    if (k && k.name && /^(\d{4}|\d{6})$/.test(k.code || '')) { $('#selBan').value = k.ban; $('#selNo').value = k.no; $('#inpName').value = k.name; $('#inpCode').value = k.code; setTimeout(() => $('#btnLogin').click(), 400); }
   }
 }
 
 function enterAccount(id, f, isNew = false) {
-  if (MATE && f && /^\d{4}$/.test(f.code || '')) MATE.setKey('chef', JSON.stringify({ ban: f.ban, no: f.no, name: f.name, code: f.code }));
+  if (MATE && f && /^\d{6}$/.test(f.code || '')) MATE.setKey('chef', JSON.stringify({ ban: f.ban, no: f.no, name: f.name, code: f.code }));
   setSaveScope(id);
   engine.useScope(id);
   let s = loadShop();
   if (!s) { s = newShop(f.name); s.chefStyle = { ...chefStyle }; }
-  Object.assign(s, { accountId: id, ban: Number(f.ban), no: Number(f.no), name: f.name });
+  Object.assign(s, { accountId: id, ban: Number(f.ban), no: Number(f.no), name: f.name, cv: 6 });
   saveShop(s);
   cloudSaveShop(s, myCodeHash, true);
   unwatchClass();

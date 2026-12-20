@@ -23,6 +23,7 @@ service cloud.firestore {
       // 학생: 같은 코드로만 / 선생님이 코드를 초기화(null)했으면 학생이 새 코드로 한 번 등록 / 선생님은 코드 초기화 가능
       allow update: if resource.data.get('codeHash', null) == request.resource.data.get('codeHash', null)
         || (resource.data.get('codeHash', null) == null && request.resource.data.get('codeHash', null) is string)
+        || (resource.data.get('cv', 0) != 6 && request.resource.data.get('cv', 0) == 6 && request.resource.data.get('codeHash', null) is string)   // 12/20 예전 4자리 → 새 6자리 한 번
         || isTeacher();
       allow delete: if isTeacher();
     }
@@ -87,6 +88,7 @@ service cloud.firestore {
           && id == string(request.resource.data.ban) + '-' + string(request.resource.data.no);
         allow update: if resource.data.get('codeHash', null) == request.resource.data.get('codeHash', null)
           || (resource.data.get('codeHash', null) == null && request.resource.data.get('codeHash', null) is string)
+        || (resource.data.get('cv', 0) != 6 && request.resource.data.get('cv', 0) == 6 && request.resource.data.get('codeHash', null) is string)   // 12/20 예전 4자리 → 새 6자리 한 번
           || isTeacher();
         allow delete: if isTeacher();
       }
