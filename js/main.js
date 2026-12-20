@@ -8,27 +8,27 @@ import {
   INGREDIENTS, MENUS, ITEMS, FRIDGE_LEVELS, RESCUE_BASE, RESCUE_PER_CORRECT, won,
   hireStaff, fireStaff, staffOf, totalWages, sellIngredient, clearFridge, missingHint, setSaveScope,
   expandShop, nextShopLevel, buffSummary,
-} from './shop-engine.js?v=20261220d';
-import { SHOP_LEVELS, gridOf } from './shop-levels.js?v=20261220d';
-import { tryLogin, createAccount, lastLogin, hash, accountId, rememberServerAccount } from './account.js?v=20261220d';
-import { liveKickGuest, liveClassControl, serverClosed, initLive, liveLogin, liveLogout, liveMode, liveSceneReady, liveVisitStart, liveVisitSticker, liveVisitEnd, isOnline, presenceOf } from './live.js?v=20261220d';
-import { ERAS, eraOf, eraById, dexListOf, dexReward, MODERN_NAMES } from './data-eras.js?v=20261220d';
-import { ensureEra, isUnlocked, eraReq, checkUnlocks, travel, dexProgress, claimDex } from './era-engine.js?v=20261220d';
-import { registerEraArt, ERA_PEOPLE } from './era-art.js?v=20261220d';
-import { initTitleBg, showTitleBg, dimTitleBg } from './title-bg.js?v=20261220d';
-import { initCloud, cloudOn, cloudGetShop, cloudSaveShop, cloudRefreshClass, cloudWatchClass } from './cloud.js?v=20261220d';
-import { syncGuestbook, STICKERS, stickerById, listClassmates, cheersLeftToday, cheeredToday, sendCheer, guestbookOf, pullIncomingCheers, ranking, RANKINGS, isDemo, CHEERS_PER_DAY } from './social-engine.js?v=20261220d';
-import { STAFF_ROLES, STAFF_ORDER, speedStars } from './data-staff.js?v=20261220d';
-import { QuizEngine } from './quiz-engine.js?v=20261220d';
-import { QuizUI } from './quiz-ui.js?v=20261220d';
-import { Business } from './business.js?v=20261220d';
-import { sfx } from './sfx.js?v=20261220d';
-import { loadSprites, spriteImg } from './sprites.js?v=20261220d';
-import { ING_SPRITE } from './sprite-atlas.js?v=20261220d';
-import { loadPx, pxImg, DISH_PX, ITEM_PX } from './px.js?v=20261220d';
+} from './shop-engine.js?v=20261220e';
+import { SHOP_LEVELS, gridOf } from './shop-levels.js?v=20261220e';
+import { tryLogin, createAccount, lastLogin, hash, accountId, rememberServerAccount, loadAccounts } from './account.js?v=20261220e';
+import { liveKickGuest, liveClassControl, serverClosed, initLive, liveLogin, liveLogout, liveMode, liveSceneReady, liveVisitStart, liveVisitSticker, liveVisitEnd, isOnline, presenceOf } from './live.js?v=20261220e';
+import { ERAS, eraOf, eraById, dexListOf, dexReward, MODERN_NAMES } from './data-eras.js?v=20261220e';
+import { ensureEra, isUnlocked, eraReq, checkUnlocks, travel, dexProgress, claimDex } from './era-engine.js?v=20261220e';
+import { registerEraArt, ERA_PEOPLE } from './era-art.js?v=20261220e';
+import { initTitleBg, showTitleBg, dimTitleBg } from './title-bg.js?v=20261220e';
+import { initCloud, cloudOn, cloudGetShop, cloudSaveShop, cloudRefreshClass, cloudWatchClass, cloudCodeSet, cloudClaim } from './cloud.js?v=20261220e';
+import { syncGuestbook, STICKERS, stickerById, listClassmates, cheersLeftToday, cheeredToday, sendCheer, guestbookOf, pullIncomingCheers, ranking, RANKINGS, isDemo, CHEERS_PER_DAY } from './social-engine.js?v=20261220e';
+import { STAFF_ROLES, STAFF_ORDER, speedStars } from './data-staff.js?v=20261220e';
+import { QuizEngine } from './quiz-engine.js?v=20261220e';
+import { QuizUI } from './quiz-ui.js?v=20261220e';
+import { Business } from './business.js?v=20261220e';
+import { sfx } from './sfx.js?v=20261220e';
+import { loadSprites, spriteImg } from './sprites.js?v=20261220e';
+import { ING_SPRITE } from './sprite-atlas.js?v=20261220e';
+import { loadPx, pxImg, DISH_PX, ITEM_PX } from './px.js?v=20261220e';
 const MATE = (() => { try { if (window.parent !== window && parent.location.origin === location.origin && parent.MATE_BRIDGE && parent.MATE_BRIDGE.who()) return parent.MATE_BRIDGE; } catch (e) { } return null; })();
-import { BAN } from './ban.js?v=20261220d';
-import { CHEF_PARTS, CHEF_PART_LABEL, defaultChefStyle, randomChefStyle, registerChef, chefSheetOf } from './chef-maker.js?v=20261220d';
+import { BAN } from './ban.js?v=20261220e';
+import { CHEF_PARTS, CHEF_PART_LABEL, defaultChefStyle, randomChefStyle, registerChef, chefSheetOf } from './chef-maker.js?v=20261220e';
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
@@ -175,50 +175,62 @@ function initTitle() {
     if (MATE) { const nc = String(Math.floor(Math.random() * 1000000)).padStart(6, '0'); $('#inpCode').value = nc; setTimeout(() => $('#btnLogin').click(), 50); return; }
     $('#inpCode').value = ''; $('#inpCode').placeholder = '새 코드 6자리'; $('#inpCode').focus(); toast('새 코드 6자리를 정해 주세요.');
   };
+  const showNewShop = (f, id) => {
+    pendingLogin = { ...f, id };
+    $('#newShopWho').textContent = `${f.ban}반 ${f.no}번 ${f.name},`;
+    $('#loginForm').hidden = true;
+    $('#newShopStep').hidden = false;
+    $('#titleCard').classList.add('wide-custom');
+    renderCustomizer($('#chefCustomNew'), chefStyle);
+  };
   $('#btnLogin').onclick = async () => {
     let f = form();
     if (serverClosed()) { toast('지금은 선생님이 게임 문을 닫았어요. 🔒'); return; }
     if (newCode) {
       if (!/^\d{6}$/.test(f.code)) { toast('코드는 숫자 6자리예요.'); sfx.play('wrong'); return; }
       f = { ...newCode, code: f.code }; newCode = null; $('#inpCode').placeholder = '숫자 6자리';
+      const id = accountId(f.ban, f.no);
+      if (cloudOn()) {
+        const c = await cloudClaim(id, f.code);
+        if (c.err) { toast(c.err === 'net' ? '학급 서버에 연결하지 못했어요.' : '코드가 달라요. 다시 입력해 주세요.'); sfx.play('wrong'); return; }
+        try { const remote = await cloudGetShop(id); if (remote) { setSaveScope(id); delete remote.codeHash; saveShop({ ...remote, version: 1 }); } } catch (e) { /* 이 기기 기록으로 */ }
+      }
       rememberServerAccount({ ...f, codeHash: hash(f.code) });
       myCodeHash = hash(f.code);
-      const id = accountId(f.ban, f.no);
-      if (cloudOn()) { try { const remote = await cloudGetShop(id); if (remote) { setSaveScope(id); delete remote.codeHash; saveShop({ ...remote, version: 1 }); } } catch (e) { /* 이 기기 기록으로 */ } }
       enterAccount(id, f);
       return;
     }
     // 서버 모드: 서버에 있는 가게로 확인 (다른 기기에서 만든 계정도 로그인)
     if (cloudOn() && f.name && /^(\d{4}|\d{6})$/.test(f.code)) {
-      try {
-        const remote = await cloudGetShop(accountId(f.ban, f.no));
-        if (remote) {
-          if (remote.name !== f.name) { toast(`${f.ban}반 ${f.no}번은 다른 이름으로 등록돼 있어요.`); sfx.play('wrong'); return; }
-          if (remote.codeHash && remote.codeHash !== hash(f.code)) { toast('코드가 달라요. 다시 입력해 주세요.'); sfx.play('wrong'); return; }
-          if (f.code.length === 4 && remote.cv !== 6) { askNewCode(f); return; }
-          if (f.code.length === 4) { toast('코드가 달라요. 다시 입력해 주세요.'); sfx.play('wrong'); return; }
-          rememberServerAccount({ ...f, codeHash: hash(f.code) });
-          myCodeHash = hash(f.code);
-          const id = accountId(f.ban, f.no);
-          setSaveScope(id);
-          delete remote.codeHash;
-          saveShop({ ...remote, version: 1 });
-          enterAccount(id, f);
-          return;
-        }
-      } catch (e) { console.warn('[cloud] 로그인 확인 실패, 이 기기 기록으로 진행', e); }
+      const id = accountId(f.ban, f.no);
+      let remote = null, set = false;
+      try { remote = await cloudGetShop(id); set = await cloudCodeSet(id); }
+      catch (e) { console.warn('[cloud] 로그인 확인 실패', e); toast('학급 서버에 연결하지 못했어요.'); sfx.play('wrong'); return; }
+      if (remote && remote.name !== f.name) { toast(`${f.ban}반 ${f.no}번은 다른 이름으로 등록돼 있어요.`); sfx.play('wrong'); return; }
+      if (!set && remote && remote.codeHash) {   // 예전 가게: 예전 코드가 맞으면 새 6자리를 정함
+        if (remote.codeHash !== hash(f.code)) { toast('코드가 달라요. 다시 입력해 주세요.'); sfx.play('wrong'); return; }
+        if (f.code.length === 4) { askNewCode(f); return; }
+      }
+      if (f.code.length !== 6) { toast(set ? '코드가 달라요. 다시 입력해 주세요.' : '코드는 숫자 6자리예요.'); sfx.play('wrong'); return; }
+      const c = await cloudClaim(id, f.code);
+      if (c.err) { toast(c.err === 'net' ? '학급 서버에 연결하지 못했어요.' : '코드가 달라요. 다시 입력해 주세요.'); sfx.play('wrong'); return; }
+      if (remote) {
+        rememberServerAccount({ ...f, codeHash: hash(f.code) });
+        myCodeHash = hash(f.code);
+        setSaveScope(id);
+        delete remote.codeHash;
+        saveShop({ ...remote, version: 1 });
+        enterAccount(id, f);
+        return;
+      }
+      // 서버에 가게가 없음: 이 기기에만 있던 가게면 이어서, 아니면 새 가게 만들기
+      if (loadAccounts()[id]?.name === f.name) { rememberServerAccount({ ...f, codeHash: hash(f.code) }); myCodeHash = hash(f.code); enterAccount(id, f); return; }
+      showNewShop(f, id);
+      return;
     }
     const r = tryLogin(f);
     if (!r.ok) { toast(r.reason); sfx.play('wrong'); return; }
-    if (r.isNew) {
-      pendingLogin = { ...f, id: r.id };
-      $('#newShopWho').textContent = `${f.ban}반 ${f.no}번 ${f.name},`;
-      $('#loginForm').hidden = true;
-      $('#newShopStep').hidden = false;
-      $('#titleCard').classList.add('wide-custom');
-      renderCustomizer($('#chefCustomNew'), chefStyle);
-      return;
-    }
+    if (r.isNew) { showNewShop(f, r.id); return; }
     if (r.old4) { askNewCode(f); return; }
     myCodeHash = hash(f.code);
     enterAccount(r.id, f);

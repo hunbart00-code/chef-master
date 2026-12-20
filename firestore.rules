@@ -1,6 +1,6 @@
 rules_version = '2';
 // 셰프 마스터 Firestore 보안 규칙
-// - 학생: 로그인 없이 반·번호·이름·4자리 코드
+// - 학생: 반·번호·이름·6자리 코드 (12/20: 익명 로그인 + cown 으로 자기 가게만 저장)
 // - 선생님: 구글 계정 로그인 + config/admins 문서의 emails 명단에 있어야 함
 //   (명단은 Firebase 콘솔에서만 고칠 수 있고, 게임에서는 아무도 바꿀 수 없음)
 service cloud.firestore {
@@ -16,15 +16,38 @@ service cloud.firestore {
         || get(/databases/$(database)/documents/classes/$(ban)).data.get('chatOff', false) != true;
     }
 
+    // 12/20 학생 코드 6자리: csf(정해짐 표시, 읽기 가능) · csh(확인값, 못 읽음) · cown/{로그인}(이 크롬북의 가게)
+    function owns(id) {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/cown/$(request.auth.uid))
+        && get(/databases/$(database)/documents/cown/$(request.auth.uid)).data.id == id;
+    }
+    match /csf/{id} {
+      allow read: if true;
+      allow create: if request.auth != null && request.resource.data.keys().hasOnly(['at']) && id.matches('^[0-9]{1,2}-[0-9]{1,2}$')
+        && !exists(/databases/$(database)/documents/csh/$(id)) && existsAfter(/databases/$(database)/documents/csh/$(id));
+      allow update: if false;
+      allow delete: if isTeacher();
+    }
+    match /csh/{id} {
+      allow read: if false;
+      allow create: if request.auth != null && request.resource.data.keys().hasOnly(['h']) && request.resource.data.h is string && request.resource.data.h.size() == 64
+        && !exists(/databases/$(database)/documents/csf/$(id)) && existsAfter(/databases/$(database)/documents/csf/$(id));
+      allow update: if false;
+      allow delete: if isTeacher();
+    }
+    match /cown/{uid} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['id', 'h']) && request.resource.data.id is string
+        && exists(/databases/$(database)/documents/csh/$(request.resource.data.id))
+        && get(/databases/$(database)/documents/csh/$(request.resource.data.id)).data.h == request.resource.data.h;
+    }
     match /shops/{id} {
       allow read: if true;
-      allow create: if request.resource.data.keys().hasAll(['name', 'ban', 'no', 'codeHash'])
+      allow create: if owns(id) && request.resource.data.keys().hasAll(['name', 'ban', 'no'])
         && id == string(request.resource.data.ban) + '-' + string(request.resource.data.no);
-      // 학생: 같은 코드로만 / 선생님이 코드를 초기화(null)했으면 학생이 새 코드로 한 번 등록 / 선생님은 코드 초기화 가능
-      allow update: if resource.data.get('codeHash', null) == request.resource.data.get('codeHash', null)
-        || (resource.data.get('codeHash', null) == null && request.resource.data.get('codeHash', null) is string)
-        || (resource.data.get('cv', 0) != 6 && request.resource.data.get('cv', 0) == 6 && request.resource.data.get('codeHash', null) is string)   // 12/20 예전 4자리 → 새 6자리 한 번
-        || isTeacher();
+      allow update: if owns(id) || isTeacher();   // 학생: 코드로 들어온 크롬북만 자기 가게 저장
       allow delete: if isTeacher();
     }
     match /guestbooks/{gid} {
@@ -82,14 +105,37 @@ service cloud.firestore {
         return !exists(/databases/$(database)/documents/x/$(bk)/classes/$(ban))
           || get(/databases/$(database)/documents/x/$(bk)/classes/$(ban)).data.get('chatOff', false) != true;
       }
+      function ownsX(id) {
+        return request.auth != null
+          && exists(/databases/$(database)/documents/x/$(bk)/cown/$(request.auth.uid))
+          && get(/databases/$(database)/documents/x/$(bk)/cown/$(request.auth.uid)).data.id == id;
+      }
+      match /csf/{id} {
+        allow read: if true;
+        allow create: if request.auth != null && request.resource.data.keys().hasOnly(['at']) && id.matches('^[0-9]{1,2}-[0-9]{1,2}$')
+          && !exists(/databases/$(database)/documents/x/$(bk)/csh/$(id)) && existsAfter(/databases/$(database)/documents/x/$(bk)/csh/$(id));
+        allow update: if false;
+        allow delete: if isTeacher();
+      }
+      match /csh/{id} {
+        allow read: if false;
+        allow create: if request.auth != null && request.resource.data.keys().hasOnly(['h']) && request.resource.data.h is string && request.resource.data.h.size() == 64
+          && !exists(/databases/$(database)/documents/x/$(bk)/csf/$(id)) && existsAfter(/databases/$(database)/documents/x/$(bk)/csf/$(id));
+        allow update: if false;
+        allow delete: if isTeacher();
+      }
+      match /cown/{uid} {
+        allow read, delete: if request.auth != null && request.auth.uid == uid;
+        allow create, update: if request.auth != null && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['id', 'h']) && request.resource.data.id is string
+          && exists(/databases/$(database)/documents/x/$(bk)/csh/$(request.resource.data.id))
+          && get(/databases/$(database)/documents/x/$(bk)/csh/$(request.resource.data.id)).data.h == request.resource.data.h;
+      }
       match /shops/{id} {
         allow read: if true;
-        allow create: if request.resource.data.keys().hasAll(['name', 'ban', 'no', 'codeHash'])
+        allow create: if ownsX(id) && request.resource.data.keys().hasAll(['name', 'ban', 'no'])
           && id == string(request.resource.data.ban) + '-' + string(request.resource.data.no);
-        allow update: if resource.data.get('codeHash', null) == request.resource.data.get('codeHash', null)
-          || (resource.data.get('codeHash', null) == null && request.resource.data.get('codeHash', null) is string)
-        || (resource.data.get('cv', 0) != 6 && request.resource.data.get('cv', 0) == 6 && request.resource.data.get('codeHash', null) is string)   // 12/20 예전 4자리 → 새 6자리 한 번
-          || isTeacher();
+        allow update: if ownsX(id) || isTeacher();
         allow delete: if isTeacher();
       }
       match /guestbooks/{gid} {

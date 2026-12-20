@@ -2,8 +2,8 @@
 // shops/{반-번호}      : 학생 가게 전체 (+ 이름, 코드 해시)
 // guestbooks/{자동ID}  : 칭찬 스티커 { to, from, sticker, at }
 // classes/{반}         : 교사 통제 { isPaused, subjectRatio, maxBranchUnlocked }
-import { firebaseConfig, isFirebaseEnabled } from './firebase-config.js?v=20261220d';
-import { BAN } from './ban.js?v=20261220d';
+import { firebaseConfig, isFirebaseEnabled } from './firebase-config.js?v=20261220e';
+import { BAN } from './ban.js?v=20261220e';
 const P = (...a) => (BAN.home ? a : ['x', BAN.key, ...a]);   // 다른 반은 x/반/ 아래
 
 const V = '10.12.2';
@@ -24,12 +24,40 @@ export async function initCloud() {
     F = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-firestore.js`);
     appInst = app.initializeApp(firebaseConfig);
     db = F.getFirestore(appInst);
+    try {   // 12/20: 익명 로그인 → 내 가게만 저장할 수 있게 (보안 규칙의 cown)
+      A = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-auth.js`); auth = A.getAuth(appInst);
+      if (auth.authStateReady) await auth.authStateReady();
+      if (!auth.currentUser) await A.signInAnonymously(auth);
+    } catch (e) { console.warn('[cloud] 익명 로그인 실패', e); }
     return true;
   } catch (e) {
     console.warn('[cloud] Firebase 연결 실패, 이 기기 저장만 사용', e);
     db = null;
     return false;
   }
+}
+
+// ===== 학생 코드 6자리 (12/20) =====
+// csf/{반-번호} : 코드가 정해졌는지 표시(누구나 읽기) · csh/{반-번호} : 확인값(아무도 못 읽음)
+// cown/{로그인} : 이 크롬북이 누구 가게인지 (맞는 확인값이 있어야 씀) → 보안 규칙: 내 가게만 저장
+const sha = async (t) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map((b) => b.toString(16).padStart(2, '0')).join('');
+export async function cloudCodeSet(id) {
+  if (!db) return false;
+  return (await F.getDoc(F.doc(db, ...P('csf', id)))).exists();
+}
+/** 코드 확인(처음이면 그 코드로 정함) → { ok, isNew } | { err: 'pin' | 'net' } */
+export async function cloudClaim(id, code) {
+  if (!db) return { ok: true };
+  const uid = auth && auth.currentUser && auth.currentUser.uid;
+  if (!uid) return { err: 'net' };
+  const h = await sha('chef:' + (BAN.home ? 'home' : BAN.key) + ':' + id + ':' + code);
+  let set = false;
+  try { set = await cloudCodeSet(id); } catch (e) { return { err: 'net' }; }
+  try {
+    if (!set) { const b = F.writeBatch(db); b.set(F.doc(db, ...P('csf', id)), { at: Date.now() }); b.set(F.doc(db, ...P('csh', id)), { h }); await b.commit(); }
+    await F.setDoc(F.doc(db, ...P('cown', uid)), { id, h });
+    return { ok: true, isNew: !set };
+  } catch (e) { return { err: e && e.code === 'permission-denied' ? 'pin' : 'net' }; }
 }
 
 /** 서버에 있는 학생 가게 (없으면 null) */
@@ -44,7 +72,7 @@ export function cloudSaveShop(state, codeHash, now = false) {
   if (!db || !state?.accountId) return;
   const run = () => {
     const data = JSON.parse(JSON.stringify(state));
-    if (codeHash) data.codeHash = codeHash;
+    data.codeHash = F.deleteField();   // 12/20: 예전 코드 확인값은 서버에서 지움 (이제 cown 으로 확인)
     data.updatedAt = Date.now();
     F.setDoc(F.doc(db, ...P('shops', state.accountId)), data, { merge: true }).catch((e) => console.warn('[cloud] 저장 실패', e));
   };
