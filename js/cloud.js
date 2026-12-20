@@ -2,8 +2,8 @@
 // shops/{반-번호}      : 학생 가게 전체 (+ 이름, 코드 해시)
 // guestbooks/{자동ID}  : 칭찬 스티커 { to, from, sticker, at }
 // classes/{반}         : 교사 통제 { isPaused, subjectRatio, maxBranchUnlocked }
-import { firebaseConfig, isFirebaseEnabled } from './firebase-config.js?v=20261220e';
-import { BAN } from './ban.js?v=20261220e';
+import { firebaseConfig, isFirebaseEnabled } from './firebase-config.js?v=20261220f';
+import { BAN } from './ban.js?v=20261220f';
 const P = (...a) => (BAN.home ? a : ['x', BAN.key, ...a]);   // 다른 반은 x/반/ 아래
 
 const V = '10.12.2';
@@ -16,8 +16,15 @@ const mates = {};          // 반별 친구 가게 캐시
 let saveTimer = null;
 
 export const cloudOn = () => !!db;
+let initP = null;
+/** 서버 연결(익명 로그인까지) 끝날 때까지 기다림 (최대 ms) */
+export const cloudWait = (ms = 8000) => Promise.race([initP || Promise.resolve(false), new Promise((r) => setTimeout(() => r(false), ms))]);
+let claimed = null, me = null;   // 이 크롬북이 서버에서 확인받은 가게 · 지금 들어온 가게(코드)
+/** 지금 들어온 가게 알려 주기 → 아직 서버 확인 전이면 저장할 때 먼저 확인 */
+export function cloudMe(id, code) { me = id && /^\d{6}$/.test(code || '') ? { id, code } : null; }
 
-export async function initCloud() {
+export function initCloud() { initP = initCloudRun(); return initP; }
+async function initCloudRun() {
   if (!isFirebaseEnabled()) return false;
   try {
     const app = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`);
@@ -56,6 +63,7 @@ export async function cloudClaim(id, code) {
   try {
     if (!set) { const b = F.writeBatch(db); b.set(F.doc(db, ...P('csf', id)), { at: Date.now() }); b.set(F.doc(db, ...P('csh', id)), { h }); await b.commit(); }
     await F.setDoc(F.doc(db, ...P('cown', uid)), { id, h });
+    claimed = id;
     return { ok: true, isNew: !set };
   } catch (e) { return { err: e && e.code === 'permission-denied' ? 'pin' : 'net' }; }
 }
@@ -76,8 +84,13 @@ export function cloudSaveShop(state, codeHash, now = false) {
     data.updatedAt = Date.now();
     F.setDoc(F.doc(db, ...P('shops', state.accountId)), data, { merge: true }).catch((e) => console.warn('[cloud] 저장 실패', e));
   };
+  const go = () => {
+    if (claimed === state.accountId) { run(); return; }
+    // 서버 확인 전(서버 연결이 늦었을 때 등): 들어온 코드로 먼저 확인하고 저장
+    if (me && me.id === state.accountId) cloudClaim(me.id, me.code).then((r) => { if (r.ok) run(); else if (r.err === 'pin') console.warn('[cloud] 서버 코드와 달라 서버에 저장하지 않음'); });
+  };
   clearTimeout(saveTimer);
-  if (now) run(); else saveTimer = setTimeout(run, 3000);
+  if (now) go(); else saveTimer = setTimeout(go, 3000);
 }
 
 /** 같은 반 친구 가게 목록 새로 받기 */
