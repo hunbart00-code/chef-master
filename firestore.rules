@@ -35,7 +35,7 @@ service cloud.firestore {
       allow create: if request.auth != null && d == 'main' && request.resource.data.keys().hasOnly(['h'])
         && request.resource.data.h is string && request.resource.data.h.size() == 64
         && !exists(/databases/$(database)/documents/tkf/main) && existsAfter(/databases/$(database)/documents/tkf/main);
-      allow update: if false;
+      allow update: if tHere() && request.resource.data.keys().hasOnly(['h']) && request.resource.data.h is string && request.resource.data.h.size() == 64;   // 12/20 비밀번호 바꾸기
       allow delete: if isTeacher();
     }
     match /tses/{uid} {
@@ -153,7 +153,7 @@ service cloud.firestore {
         allow create: if request.auth != null && d == 'main' && request.resource.data.keys().hasOnly(['h'])
           && request.resource.data.h is string && request.resource.data.h.size() == 64
           && !exists(/databases/$(database)/documents/x/$(bk)/tkf/main) && existsAfter(/databases/$(database)/documents/x/$(bk)/tkf/main);
-        allow update: if false;
+        allow update: if tHereX() && request.resource.data.keys().hasOnly(['h']) && request.resource.data.h is string && request.resource.data.h.size() == 64;   // 12/20 비밀번호 바꾸기
         allow delete: if isTeacher();
       }
       match /tses/{uid} {

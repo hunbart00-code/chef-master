@@ -2,8 +2,8 @@
 // shops/{반-번호}      : 학생 가게 전체 (+ 이름, 코드 해시)
 // guestbooks/{자동ID}  : 칭찬 스티커 { to, from, sticker, at }
 // classes/{반}         : 교사 통제 { isPaused, subjectRatio, maxBranchUnlocked }
-import { firebaseConfig, isFirebaseEnabled } from './firebase-config.js?v=20261220i';
-import { BAN } from './ban.js?v=20261220i';
+import { firebaseConfig, isFirebaseEnabled } from './firebase-config.js?v=20261220j';
+import { BAN } from './ban.js?v=20261220j';
 const P = (...a) => (BAN.home ? a : ['x', BAN.key, ...a]);   // 다른 반은 x/반/ 아래
 
 const V = '10.12.2';
@@ -209,6 +209,13 @@ export async function cloudTeacherLogin(pw, first) {
   }
   try { await F.setDoc(F.doc(db, ...P('tses', myUid())), { h, at: F.serverTimestamp() }); return { ok: true }; }
   catch (e) { return { err: e && e.code === 'permission-denied' ? 'pin' : 'net' }; }
+}
+/** 12/20 들어와 있는 선생님: 비밀번호 바꾸기 (확인값 → 이 접속도 새 확인값으로) */
+export async function cloudTeacherChange(pw) {
+  if (!db || !myUid()) return { err: 'net' };
+  const h = await sha('chef:teacher:' + tScope() + ':' + pw);
+  try { await F.updateDoc(F.doc(db, ...P('tkh', 'main')), { h }); await F.setDoc(F.doc(db, ...P('tses', myUid())), { h, at: F.serverTimestamp() }); return { ok: true }; }
+  catch (e) { return { err: 'net' }; }
 }
 export async function cloudTeacherOut() { if (db && myUid()) try { await F.deleteDoc(F.doc(db, ...P('tses', myUid()))); } catch (e) { /* 무시 */ } }
 /** 코드를 정한 학생(반-번호) 모음 */
