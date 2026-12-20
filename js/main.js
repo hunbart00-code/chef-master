@@ -8,29 +8,29 @@ import {
   INGREDIENTS, MENUS, ITEMS, FRIDGE_LEVELS, RESCUE_BASE, RESCUE_PER_CORRECT, won,
   hireStaff, fireStaff, staffOf, totalWages, sellIngredient, clearFridge, missingHint, setSaveScope,
   expandShop, nextShopLevel, buffSummary,
-} from './shop-engine.js?v=20261220h';
-import { SHOP_LEVELS, gridOf } from './shop-levels.js?v=20261220h';
-import { tryLogin, createAccount, lastLogin, hash, accountId, rememberServerAccount, loadAccounts } from './account.js?v=20261220h';
-import { liveKickGuest, liveClassControl, serverClosed, initLive, liveLogin, liveLogout, liveMode, liveSceneReady, liveVisitStart, liveVisitSticker, liveVisitEnd, isOnline, presenceOf } from './live.js?v=20261220h';
-import { ERAS, eraOf, eraById, dexListOf, dexReward, MODERN_NAMES } from './data-eras.js?v=20261220h';
-import { ensureEra, isUnlocked, eraReq, checkUnlocks, travel, dexProgress, claimDex } from './era-engine.js?v=20261220h';
-import { registerEraArt, ERA_PEOPLE } from './era-art.js?v=20261220h';
-import { initTitleBg, showTitleBg, dimTitleBg } from './title-bg.js?v=20261220h';
-import { initCloud, cloudOn, cloudGetShop, cloudSaveShop, cloudRefreshClass, cloudWatchClass, cloudCodeSet, cloudClaim, cloudWait, cloudMe, cloudTeacherState, cloudTeacherLogin, cloudTeacherOut, cloudCodeFlags, cloudCodeReset, cloudClassShops } from './cloud.js?v=20261220h';
-import { syncGuestbook, STICKERS, stickerById, listClassmates, cheersLeftToday, cheeredToday, sendCheer, guestbookOf, pullIncomingCheers, ranking, RANKINGS, isDemo, CHEERS_PER_DAY } from './social-engine.js?v=20261220h';
-import { STAFF_ROLES, STAFF_ORDER, speedStars } from './data-staff.js?v=20261220h';
-import { QuizEngine } from './quiz-engine.js?v=20261220h';
-import { QuizUI } from './quiz-ui.js?v=20261220h';
-import { Business } from './business.js?v=20261220h';
-import { sfx } from './sfx.js?v=20261220h';
-import { loadSprites, spriteImg } from './sprites.js?v=20261220h';
-import { ING_SPRITE } from './sprite-atlas.js?v=20261220h';
-import { loadPx, pxImg, DISH_PX, ITEM_PX } from './px.js?v=20261220h';
+} from './shop-engine.js?v=20261220i';
+import { SHOP_LEVELS, gridOf } from './shop-levels.js?v=20261220i';
+import { tryLogin, createAccount, lastLogin, hash, accountId, rememberServerAccount, loadAccounts } from './account.js?v=20261220i';
+import { liveKickGuest, liveClassControl, serverClosed, initLive, liveLogin, liveLogout, liveMode, liveSceneReady, liveVisitStart, liveVisitSticker, liveVisitEnd, isOnline, presenceOf } from './live.js?v=20261220i';
+import { ERAS, eraOf, eraById, dexListOf, dexReward, MODERN_NAMES } from './data-eras.js?v=20261220i';
+import { ensureEra, isUnlocked, eraReq, checkUnlocks, travel, dexProgress, claimDex } from './era-engine.js?v=20261220i';
+import { registerEraArt, ERA_PEOPLE } from './era-art.js?v=20261220i';
+import { initTitleBg, showTitleBg, dimTitleBg } from './title-bg.js?v=20261220i';
+import { initCloud, cloudOn, cloudGetShop, cloudSaveShop, cloudRefreshClass, cloudWatchClass, cloudCodeSet, cloudClaim, cloudWait, cloudMe, cloudTeacherState, cloudTeacherLogin, cloudTeacherOut, cloudCodeFlags, cloudCodeReset, cloudClassShops } from './cloud.js?v=20261220i';
+import { syncGuestbook, STICKERS, stickerById, listClassmates, cheersLeftToday, cheeredToday, sendCheer, guestbookOf, pullIncomingCheers, ranking, RANKINGS, isDemo, CHEERS_PER_DAY } from './social-engine.js?v=20261220i';
+import { STAFF_ROLES, STAFF_ORDER, speedStars } from './data-staff.js?v=20261220i';
+import { QuizEngine } from './quiz-engine.js?v=20261220i';
+import { QuizUI } from './quiz-ui.js?v=20261220i';
+import { Business } from './business.js?v=20261220i';
+import { sfx } from './sfx.js?v=20261220i';
+import { loadSprites, spriteImg } from './sprites.js?v=20261220i';
+import { ING_SPRITE } from './sprite-atlas.js?v=20261220i';
+import { loadPx, pxImg, DISH_PX, ITEM_PX } from './px.js?v=20261220i';
 const MATE_T = (() => { try { const B = window.parent !== window && parent.location.origin === location.origin && parent.MATE_BRIDGE; if (B && B.teacher && B.teacher()) return B; } catch (e) { } return null; })();   // 12/20 메이트 선생님
 const escT = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const MATE = (() => { try { if (window.parent !== window && parent.location.origin === location.origin && parent.MATE_BRIDGE && parent.MATE_BRIDGE.who()) return parent.MATE_BRIDGE; } catch (e) { } return null; })();
-import { BAN } from './ban.js?v=20261220h';
-import { CHEF_PARTS, CHEF_PART_LABEL, defaultChefStyle, randomChefStyle, registerChef, chefSheetOf } from './chef-maker.js?v=20261220h';
+import { BAN } from './ban.js?v=20261220i';
+import { CHEF_PARTS, CHEF_PART_LABEL, defaultChefStyle, randomChefStyle, registerChef, chefSheetOf } from './chef-maker.js?v=20261220i';
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
@@ -120,7 +120,8 @@ function updateHud(clock) {
 
 let myCodeHash = null;
 let unwatchClass = () => {};
-function persist(now = false) { try { state.quizStats = engine.summary(); } catch (e) { /* ignore */ } saveShop(state); cloudSaveShop(state, myCodeHash, now); }
+let TEST = false;   // 12/20 선생님 테스트: 이 기기에만 저장, 서버·친구 목록·순위에 안 남음
+function persist(now = false) { try { state.quizStats = engine.summary(); } catch (e) { /* ignore */ } saveShop(state); if (!TEST) cloudSaveShop(state, myCodeHash, now); }
 
 // ---------- 씬 ----------
 function makeScene(st) {
@@ -319,6 +320,7 @@ function bindTeacherDesk() {
   });
   $('#tchClose').onclick = () => { $('#tchModal').hidden = true; };
   $('#tchOut').onclick = async () => { await cloudTeacherOut(); $('#tchModal').hidden = true; };
+  $('#tchTest').onclick = () => { $('#tchModal').hidden = true; enterTest(); };
   if (MATE_T) setTimeout(open, 600);
 }
 
@@ -339,9 +341,26 @@ function enterAccount(id, f, isNew = false) {
   if (!isNew) toast(`${f.name} 사장님, 어서 오세요! 🍜`);
 }
 
+// 12/20 선생님 테스트: 돈 넉넉·모든 시대 열림
+function enterTest() {
+  TEST = true; myCodeHash = null; cloudMe(null);
+  const id = 'test' + (BAN.home ? '' : '_' + BAN.key);
+  setSaveScope(id);
+  engine.useScope(id);
+  let s = loadShop();
+  if (!s) { s = newShop('선생님'); s.chefStyle = { ...chefStyle }; }
+  Object.assign(s, { accountId: id, ban: 0, no: 0, name: '선생님', cv: 6 });
+  s.money = Math.max(s.money || 0, 999999999);
+  s.erasUnlocked = ERAS.map((e) => e.id);
+  saveShop(s);
+  unwatchClass(); unwatchClass = () => {};
+  startGame(s);
+}
+
 // 로그아웃: 새로고침 없이 로그인 화면으로 (claude.ai 페이지 안에서는 새로고침이 막힐 수 있음)
 function logout() {
   if (state) persist(true);
+  TEST = false;
   liveLogout();
   unwatchClass(); unwatchClass = () => {};
   myCodeHash = null;

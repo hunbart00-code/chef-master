@@ -3,8 +3,8 @@ import {
   cloudOn, cloudPresence, cloudWatchPresence, cloudVisitStart, cloudVisitUpdate, cloudVisitEnd, cloudWatchVisits,
   cloudWatchChat, cloudSendChat, cloudWatchAnnounce, cloudAnnounce, cloudClassControl, cloudTeacherSignIn, cloudTeacherSignOut, ONLINE_MS,
   cloudWatchServer, cloudSetServer, cloudResetCode, cloudClassShops, cloudWatchClass, cloudWatchVisitDoc,
-} from './cloud.js?v=20261220h';
-import { registerChef, chefSheetOf } from './chef-maker.js?v=20261220h';
+} from './cloud.js?v=20261220i';
+import { registerChef, chefSheetOf } from './chef-maker.js?v=20261220i';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));

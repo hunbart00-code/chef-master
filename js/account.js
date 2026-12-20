@@ -2,7 +2,7 @@
 // - 처음 입장: 그 코드로 계정 생성 / 다음부터: 네 가지가 모두 맞아야 입장
 // - 크롬북을 여럿이 같이 써도 반·번호마다 가게 저장이 따로 됨
 // - 3차(Firebase)에서는 같은 정보로 학급 서버에 로그인
-import { BAN } from './ban.js?v=20261220h';
+import { BAN } from './ban.js?v=20261220i';
 const ACC_KEY = 'chefmaster_accounts_v1' + (BAN.home ? '' : ':' + BAN.key);
 const LAST_KEY = 'chefmaster_last_login_v1' + (BAN.home ? '' : ':' + BAN.key);
 
