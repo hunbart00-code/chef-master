@@ -2,8 +2,8 @@
 // shops/{반-번호}      : 학생 가게 전체 (+ 이름, 코드 해시)
 // guestbooks/{자동ID}  : 칭찬 스티커 { to, from, sticker, at }
 // classes/{반}         : 교사 통제 { isPaused, subjectRatio, maxBranchUnlocked }
-import { firebaseConfig, isFirebaseEnabled } from './firebase-config.js?v=20261220j';
-import { BAN } from './ban.js?v=20261220j';
+import { firebaseConfig, isFirebaseEnabled } from './firebase-config.js?v=20261220k';
+import { BAN } from './ban.js?v=20261220k';
 const P = (...a) => (BAN.home ? a : ['x', BAN.key, ...a]);   // 다른 반은 x/반/ 아래
 
 const V = '10.12.2';
@@ -170,8 +170,11 @@ export function cloudWatchVisits(to, cb) {
 /** 반 채팅 */
 export function cloudWatchChat(ban, cb) {
   if (!db) return () => {};
-  const q = F.query(F.collection(db, ...P('chats', String(ban), 'msgs')), F.orderBy('at', 'desc'), F.limit(40));
-  return F.onSnapshot(q, (res) => cb(res.docs.map((d) => ({ id: d.id, ...d.data() })).reverse()), () => {});
+  // 12/20 대화는 3시간이 지나면 안 보이고 지워짐 (지우기는 선생님이 접속했을 때만 됨)
+  const TTL = 3 * 3600e3, col = F.collection(db, ...P('chats', String(ban), 'msgs'));
+  F.getDocs(F.query(col, F.where('at', '<', Date.now() - TTL))).then((r) => Promise.all(r.docs.map((d) => F.deleteDoc(d.ref).catch(() => {})))).catch(() => {});
+  const q = F.query(col, F.orderBy('at', 'desc'), F.limit(40));
+  return F.onSnapshot(q, (res) => cb(res.docs.map((d) => ({ id: d.id, ...d.data() })).filter((m) => (m.at || 0) >= Date.now() - TTL).reverse()), () => {});
 }
 export async function cloudSendChat(ban, msg, asTeacher = false) {
   if (!db) throw new Error('offline');
