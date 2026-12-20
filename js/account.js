@@ -2,8 +2,9 @@
 // - 처음 입장: 그 코드로 계정 생성 / 다음부터: 네 가지가 모두 맞아야 입장
 // - 크롬북을 여럿이 같이 써도 반·번호마다 가게 저장이 따로 됨
 // - 3차(Firebase)에서는 같은 정보로 학급 서버에 로그인
-const ACC_KEY = 'chefmaster_accounts_v1';
-const LAST_KEY = 'chefmaster_last_login_v1';
+import { BAN } from './ban.js?v=20261220a';
+const ACC_KEY = 'chefmaster_accounts_v1' + (BAN.home ? '' : ':' + BAN.key);
+const LAST_KEY = 'chefmaster_last_login_v1' + (BAN.home ? '' : ':' + BAN.key);
 
 export const accountId = (ban, no) => `${Number(ban)}-${Number(no)}`;
 
@@ -25,8 +26,8 @@ export function lastLogin() {
 
 /** 입력 검사 → 오류 메시지 또는 null */
 export function validate({ ban, no, name, code }) {
-  if (!(Number(ban) >= 1 && Number(ban) <= 4)) return '반을 골라 주세요.';
-  if (!(Number(no) >= 1 && Number(no) <= 25)) return '번호를 골라 주세요.';
+  if (BAN.home ? !(Number(ban) >= 1 && Number(ban) <= 4) : Number(ban) !== BAN.c) return '반을 골라 주세요.';
+  if (!(Number(no) >= 1 && Number(no) <= (BAN.home ? 25 : 30))) return '번호를 골라 주세요.';
   if (!name || name.trim().length < 1) return '이름을 입력해 주세요.';
   if (name.trim().length > 10) return '이름은 10글자까지예요.';
   if (!/^\d{4}$/.test(code)) return '코드는 숫자 4자리예요.';

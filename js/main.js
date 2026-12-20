@@ -8,26 +8,27 @@ import {
   INGREDIENTS, MENUS, ITEMS, FRIDGE_LEVELS, RESCUE_BASE, RESCUE_PER_CORRECT, won,
   hireStaff, fireStaff, staffOf, totalWages, sellIngredient, clearFridge, missingHint, setSaveScope,
   expandShop, nextShopLevel, buffSummary,
-} from './shop-engine.js?v=20261127021108';
-import { SHOP_LEVELS, gridOf } from './shop-levels.js?v=20261127021108';
-import { tryLogin, createAccount, lastLogin, hash, accountId, rememberServerAccount } from './account.js?v=20261127021108';
-import { liveKickGuest, liveClassControl, serverClosed, initLive, liveLogin, liveLogout, liveMode, liveSceneReady, liveVisitStart, liveVisitSticker, liveVisitEnd, isOnline, presenceOf } from './live.js?v=20261127021108';
-import { ERAS, eraOf, eraById, dexListOf, dexReward, MODERN_NAMES } from './data-eras.js?v=20261127021108';
-import { ensureEra, isUnlocked, eraReq, checkUnlocks, travel, dexProgress, claimDex } from './era-engine.js?v=20261127021108';
-import { registerEraArt, ERA_PEOPLE } from './era-art.js?v=20261127021108';
-import { initTitleBg, showTitleBg, dimTitleBg } from './title-bg.js?v=20261127021108';
-import { initCloud, cloudOn, cloudGetShop, cloudSaveShop, cloudRefreshClass, cloudWatchClass } from './cloud.js?v=20261127021108';
-import { syncGuestbook, STICKERS, stickerById, listClassmates, cheersLeftToday, cheeredToday, sendCheer, guestbookOf, pullIncomingCheers, ranking, RANKINGS, isDemo, CHEERS_PER_DAY } from './social-engine.js?v=20261127021108';
-import { STAFF_ROLES, STAFF_ORDER, speedStars } from './data-staff.js?v=20261127021108';
-import { QuizEngine } from './quiz-engine.js?v=20261127021108';
-import { QuizUI } from './quiz-ui.js?v=20261127021108';
-import { Business } from './business.js?v=20261127021108';
-import { sfx } from './sfx.js?v=20261127021108';
-import { loadSprites, spriteImg } from './sprites.js?v=20261127021108';
-import { ING_SPRITE } from './sprite-atlas.js?v=20261127021108';
-import { loadPx, pxImg, DISH_PX, ITEM_PX } from './px.js?v=20261127021108';
+} from './shop-engine.js?v=20261220a';
+import { SHOP_LEVELS, gridOf } from './shop-levels.js?v=20261220a';
+import { tryLogin, createAccount, lastLogin, hash, accountId, rememberServerAccount } from './account.js?v=20261220a';
+import { liveKickGuest, liveClassControl, serverClosed, initLive, liveLogin, liveLogout, liveMode, liveSceneReady, liveVisitStart, liveVisitSticker, liveVisitEnd, isOnline, presenceOf } from './live.js?v=20261220a';
+import { ERAS, eraOf, eraById, dexListOf, dexReward, MODERN_NAMES } from './data-eras.js?v=20261220a';
+import { ensureEra, isUnlocked, eraReq, checkUnlocks, travel, dexProgress, claimDex } from './era-engine.js?v=20261220a';
+import { registerEraArt, ERA_PEOPLE } from './era-art.js?v=20261220a';
+import { initTitleBg, showTitleBg, dimTitleBg } from './title-bg.js?v=20261220a';
+import { initCloud, cloudOn, cloudGetShop, cloudSaveShop, cloudRefreshClass, cloudWatchClass } from './cloud.js?v=20261220a';
+import { syncGuestbook, STICKERS, stickerById, listClassmates, cheersLeftToday, cheeredToday, sendCheer, guestbookOf, pullIncomingCheers, ranking, RANKINGS, isDemo, CHEERS_PER_DAY } from './social-engine.js?v=20261220a';
+import { STAFF_ROLES, STAFF_ORDER, speedStars } from './data-staff.js?v=20261220a';
+import { QuizEngine } from './quiz-engine.js?v=20261220a';
+import { QuizUI } from './quiz-ui.js?v=20261220a';
+import { Business } from './business.js?v=20261220a';
+import { sfx } from './sfx.js?v=20261220a';
+import { loadSprites, spriteImg } from './sprites.js?v=20261220a';
+import { ING_SPRITE } from './sprite-atlas.js?v=20261220a';
+import { loadPx, pxImg, DISH_PX, ITEM_PX } from './px.js?v=20261220a';
 const MATE = (() => { try { if (window.parent !== window && parent.location.origin === location.origin && parent.MATE_BRIDGE && parent.MATE_BRIDGE.who()) return parent.MATE_BRIDGE; } catch (e) { } return null; })();
-import { CHEF_PARTS, CHEF_PART_LABEL, defaultChefStyle, randomChefStyle, registerChef, chefSheetOf } from './chef-maker.js?v=20261127021108';
+import { BAN } from './ban.js?v=20261220a';
+import { CHEF_PARTS, CHEF_PART_LABEL, defaultChefStyle, randomChefStyle, registerChef, chefSheetOf } from './chef-maker.js?v=20261220a';
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
@@ -155,8 +156,8 @@ function makeScene(st) {
 // ---------- 타이틀 ----------
 function initTitle() {
   $('#selRatio').value = settings.subjectRatio;
-  $('#selBan').innerHTML = Array.from({ length: 4 }, (_, i) => `<option value="${i + 1}">${i + 1}반</option>`).join('');
-  $('#selNo').innerHTML = Array.from({ length: 25 }, (_, i) => `<option value="${i + 1}">${i + 1}번</option>`).join('');
+  $('#selBan').innerHTML = (BAN.home ? [1, 2, 3, 4] : [BAN.c]).map((b) => `<option value="${b}">${b}반</option>`).join('');
+  $('#selNo').innerHTML = Array.from({ length: BAN.home ? 25 : 30 }, (_, i) => `<option value="${i + 1}">${i + 1}번</option>`).join('');
   const last = lastLogin();
   if (last) { $('#selBan').value = last.ban; $('#selNo').value = last.no; $('#inpName').value = last.name; }
 

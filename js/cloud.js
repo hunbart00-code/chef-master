@@ -2,7 +2,9 @@
 // shops/{반-번호}      : 학생 가게 전체 (+ 이름, 코드 해시)
 // guestbooks/{자동ID}  : 칭찬 스티커 { to, from, sticker, at }
 // classes/{반}         : 교사 통제 { isPaused, subjectRatio, maxBranchUnlocked }
-import { firebaseConfig, isFirebaseEnabled } from './firebase-config.js?v=20261127021108';
+import { firebaseConfig, isFirebaseEnabled } from './firebase-config.js?v=20261220a';
+import { BAN } from './ban.js?v=20261220a';
+const P = (...a) => (BAN.home ? a : ['x', BAN.key, ...a]);   // 다른 반은 x/반/ 아래
 
 const V = '10.12.2';
 let db = null;
@@ -33,7 +35,7 @@ export async function initCloud() {
 /** 서버에 있는 학생 가게 (없으면 null) */
 export async function cloudGetShop(id) {
   if (!db) return null;
-  const snap = await F.getDoc(F.doc(db, 'shops', id));
+  const snap = await F.getDoc(F.doc(db, ...P('shops', id)));
   return snap.exists() ? snap.data() : null;
 }
 
@@ -44,7 +46,7 @@ export function cloudSaveShop(state, codeHash, now = false) {
     const data = JSON.parse(JSON.stringify(state));
     if (codeHash) data.codeHash = codeHash;
     data.updatedAt = Date.now();
-    F.setDoc(F.doc(db, 'shops', state.accountId), data, { merge: true }).catch((e) => console.warn('[cloud] 저장 실패', e));
+    F.setDoc(F.doc(db, ...P('shops', state.accountId)), data, { merge: true }).catch((e) => console.warn('[cloud] 저장 실패', e));
   };
   clearTimeout(saveTimer);
   if (now) run(); else saveTimer = setTimeout(run, 3000);
@@ -53,7 +55,7 @@ export function cloudSaveShop(state, codeHash, now = false) {
 /** 같은 반 친구 가게 목록 새로 받기 */
 export async function cloudRefreshClass(ban) {
   if (!db) return [];
-  const q = F.query(F.collection(db, 'shops'), F.where('ban', '==', Number(ban)));
+  const q = F.query(F.collection(db, ...P('shops')), F.where('ban', '==', Number(ban)));
   const res = await F.getDocs(q);
   mates[ban] = res.docs.map((d) => { const s = d.data(); delete s.codeHash; return { ...s, id: d.id }; });
   return mates[ban];
@@ -62,12 +64,12 @@ export const cloudClassmates = (ban) => mates[ban] || [];
 
 export async function cloudSendCheer(toId, fromName, sticker) {
   if (!db) return;
-  await F.addDoc(F.collection(db, 'guestbooks'), { to: toId, from: fromName, sticker, at: Date.now() });
+  await F.addDoc(F.collection(db, ...P('guestbooks')), { to: toId, from: fromName, sticker, at: Date.now() });
 }
 
 export async function cloudGuestbook(id) {
   if (!db) return [];
-  const q = F.query(F.collection(db, 'guestbooks'), F.where('to', '==', id));
+  const q = F.query(F.collection(db, ...P('guestbooks')), F.where('to', '==', id));
   const res = await F.getDocs(q);
   return res.docs.map((d) => d.data()).sort((a, b) => b.at - a.at).slice(0, 10);
 }
@@ -75,7 +77,7 @@ export async function cloudGuestbook(id) {
 /** 교사 실시간 통제 구독 */
 export function cloudWatchClass(ban, cb) {
   if (!db) return () => {};
-  return F.onSnapshot(F.doc(db, 'classes', String(ban)), (snap) => { if (snap.exists()) cb(snap.data()); });
+  return F.onSnapshot(F.doc(db, ...P('classes', String(ban))), (snap) => { if (snap.exists()) cb(snap.data()); });
 }
 
 // ================= 실시간: 접속 상태 · 친구 방문 · 반 채팅 · 교사 공지 =================
@@ -85,12 +87,12 @@ export const ONLINE_MS = 90 * 1000;
 /** 접속 상태 (30초마다 갱신) */
 export function cloudPresence(id, data) {
   if (!db) return;
-  F.setDoc(F.doc(db, 'presence', id), { ...data, at: Date.now() }).catch(() => {});
+  F.setDoc(F.doc(db, ...P('presence', id)), { ...data, at: Date.now() }).catch(() => {});
 }
 /** 반 친구들 접속 상태 구독 → cb({id: presence}) */
 export function cloudWatchPresence(ban, cb) {
   if (!db) return () => {};
-  const q = F.query(F.collection(db, 'presence'), F.where('ban', '==', Number(ban)));
+  const q = F.query(F.collection(db, ...P('presence')), F.where('ban', '==', Number(ban)));
   return F.onSnapshot(q, (res) => { const m = {}; res.docs.forEach((d) => { m[d.id] = d.data(); }); cb(m); }, () => {});
 }
 
@@ -98,26 +100,26 @@ export function cloudWatchPresence(ban, cb) {
 export function cloudVisitStart(v) {
   if (!db) return null;
   const id = rid();
-  F.setDoc(F.doc(db, 'visits', id), { ...v, state: 'in', sticker: null, at: Date.now() }).catch(() => {});
+  F.setDoc(F.doc(db, ...P('visits', id)), { ...v, state: 'in', sticker: null, at: Date.now() }).catch(() => {});
   return id;
 }
 export function cloudVisitUpdate(id, patch) {
   if (!db || !id) return;
-  F.updateDoc(F.doc(db, 'visits', id), { ...patch, at: Date.now() }).catch(() => {});
+  F.updateDoc(F.doc(db, ...P('visits', id)), { ...patch, at: Date.now() }).catch(() => {});
 }
 export function cloudVisitEnd(id) {
   if (!db || !id) return;
-  F.deleteDoc(F.doc(db, 'visits', id)).catch(() => {});
+  F.deleteDoc(F.doc(db, ...P('visits', id))).catch(() => {});
 }
 /** 내 방문 문서 하나 지켜보기 (친구가 내쫓으면 state: 'kicked') */
 export function cloudWatchVisitDoc(id, cb) {
   if (!db || !id) return () => {};
-  return F.onSnapshot(F.doc(db, 'visits', id), (snap) => cb(snap.exists() ? snap.data() : null), () => {});
+  return F.onSnapshot(F.doc(db, ...P('visits', id)), (snap) => cb(snap.exists() ? snap.data() : null), () => {});
 }
 /** 어떤 가게(to)에 와 있는 손님들 구독 */
 export function cloudWatchVisits(to, cb) {
   if (!db) return () => {};
-  const q = F.query(F.collection(db, 'visits'), F.where('to', '==', to));
+  const q = F.query(F.collection(db, ...P('visits')), F.where('to', '==', to));
   return F.onSnapshot(q, (res) => {
     const now = Date.now();
     cb(res.docs.map((d) => ({ id: d.id, ...d.data() })).filter((v) => v.state === 'in' && now - v.at < ONLINE_MS * 2));
@@ -127,26 +129,26 @@ export function cloudWatchVisits(to, cb) {
 /** 반 채팅 */
 export function cloudWatchChat(ban, cb) {
   if (!db) return () => {};
-  const q = F.query(F.collection(db, 'chats', String(ban), 'msgs'), F.orderBy('at', 'desc'), F.limit(40));
+  const q = F.query(F.collection(db, ...P('chats', String(ban), 'msgs')), F.orderBy('at', 'desc'), F.limit(40));
   return F.onSnapshot(q, (res) => cb(res.docs.map((d) => ({ id: d.id, ...d.data() })).reverse()), () => {});
 }
 export async function cloudSendChat(ban, msg, asTeacher = false) {
   if (!db) throw new Error('offline');
-  return F.setDoc(F.doc(db, 'chats', String(ban), 'msgs', rid()), { ...msg, teacher: !!asTeacher, at: Date.now() });
+  return F.setDoc(F.doc(db, ...P('chats', String(ban), 'msgs', rid())), { ...msg, teacher: !!asTeacher, at: Date.now() });
 }
 
 /** 교사 전체 공지 (세계 확성기) */
 export function cloudWatchAnnounce(cb) {
   if (!db) return () => {};
-  const q = F.query(F.collection(db, 'announcements'), F.orderBy('at', 'desc'), F.limit(1));
+  const q = F.query(F.collection(db, ...P('announcements')), F.orderBy('at', 'desc'), F.limit(1));
   return F.onSnapshot(q, (res) => { const d = res.docs[0]; if (d) cb({ id: d.id, ...d.data() }); }, () => {});
 }
 export async function cloudAnnounce(text, by) {
-  return F.setDoc(F.doc(db, 'announcements', rid()), { text, by, at: Date.now() });
+  return F.setDoc(F.doc(db, ...P('announcements', rid())), { text, by, at: Date.now() });
 }
 /** 교사: 반 통제 (화면 멈춤, 채팅 끄기, 수학 범위) */
 export async function cloudClassControl(ban, patch) {
-  return F.setDoc(F.doc(db, 'classes', String(ban)), patch, { merge: true });
+  return F.setDoc(F.doc(db, ...P('classes', String(ban))), patch, { merge: true });
 }
 
 /** 선생님 구글 로그인 → 선생님 명단(config/admins)에 있는지 확인 */
@@ -157,7 +159,7 @@ export async function cloudTeacherSignIn() {
   provider.setCustomParameters({ prompt: 'select_account' });
   const cred = await A.signInWithPopup(auth, provider);
   try {
-    await F.getDoc(F.doc(db, 'config', 'admins'));   // 규칙: 명단에 있는 선생님만 읽을 수 있음
+    await F.getDoc(F.doc(db, ...P('config', 'admins')));   // 규칙: 명단에 있는 선생님만 읽을 수 있음
   } catch (e) {
     await A.signOut(auth);
     const err = new Error('not-teacher'); err.email = cred.user.email; throw err;
@@ -170,18 +172,18 @@ export async function cloudTeacherSignOut() { if (auth) await A.signOut(auth); }
 /** 서버 상태 구독 { open, msg } */
 export function cloudWatchServer(cb) {
   if (!db) return () => {};
-  return F.onSnapshot(F.doc(db, 'config', 'server'), (snap) => cb(snap.exists() ? snap.data() : { open: true }), () => {});
+  return F.onSnapshot(F.doc(db, ...P('config', 'server')), (snap) => cb(snap.exists() ? snap.data() : { open: true }), () => {});
 }
 export async function cloudSetServer(open, msg) {
-  return F.setDoc(F.doc(db, 'config', 'server'), { open, msg: msg || '', at: Date.now() });
+  return F.setDoc(F.doc(db, ...P('config', 'server')), { open, msg: msg || '', at: Date.now() });
 }
 /** 학생 4자리 코드 초기화 → 학생이 다음에 입력하는 코드가 새 코드가 됨 */
 export async function cloudResetCode(id) {
-  return F.setDoc(F.doc(db, 'shops', id), { codeHash: null }, { merge: true });
+  return F.setDoc(F.doc(db, ...P('shops', id)), { codeHash: null }, { merge: true });
 }
 /** 선생님용: 반 가게 목록 (코드 해시 제외) */
 export async function cloudClassShops(ban) {
   if (!db) return [];
-  const res = await F.getDocs(F.query(F.collection(db, 'shops'), F.where('ban', '==', Number(ban))));
+  const res = await F.getDocs(F.query(F.collection(db, ...P('shops')), F.where('ban', '==', Number(ban))));
   return res.docs.map((d) => { const s = d.data(); const reset = s.codeHash === null; delete s.codeHash; return { ...s, id: d.id, codeReset: reset }; });
 }

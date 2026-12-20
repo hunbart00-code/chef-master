@@ -5,12 +5,12 @@
 import {
   MENUS, ITEMS, GRADE, TIP_RATE, tablesOf, branchMenus, canCook, anyCookable,
   consume, menuPrice, gradeFromCorrect, currentForecast, newDayStats, won, staffOf, furnitureBuffs,
-} from './shop-engine.js?v=20261127021108';
-import { geometry, levelOf } from './shop-levels.js?v=20261127021108';
-import { px, roomFor, roomTinted, DISH_PX, ITEM_PX, hasSprite, walkFrame } from './px.js?v=20261127021108';
-import { chefSheetOf } from './chef-maker.js?v=20261127021108';
-import { eraOf, ERAS } from './data-eras.js?v=20261127021108';
-import { recordDex, ensureEra } from './era-engine.js?v=20261127021108';
+} from './shop-engine.js?v=20261220a';
+import { geometry, levelOf } from './shop-levels.js?v=20261220a';
+import { px, roomFor, roomTinted, DISH_PX, ITEM_PX, hasSprite, walkFrame } from './px.js?v=20261220a';
+import { chefSheetOf } from './chef-maker.js?v=20261220a';
+import { eraOf, ERAS } from './data-eras.js?v=20261220a';
+import { recordDex, ensureEra } from './era-engine.js?v=20261220a';
 
 export const DAY_LENGTH = 150;      // 실제 초 (2분 30초)
 const EAT_TIME = 4.0;

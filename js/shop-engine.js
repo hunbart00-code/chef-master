@@ -1,8 +1,9 @@
 // 가게 상태·경제·저장 엔진 (localStorage 단독 모드, 3차에서 Firestore 연동)
-import { INGREDIENTS, MENUS, BRANCHES, FORECASTS, menuCost } from './data-menus.js?v=20261127021108';
-import { ITEMS, FRIDGE_LEVELS, DECO_BONUS_CAP, BUFF_CAP } from './data-interior.js?v=20261127021108';
-import { SHOP_LEVELS, gridOf } from './shop-levels.js?v=20261127021108';
-import { staffTier } from './data-staff.js?v=20261127021108';
+import { INGREDIENTS, MENUS, BRANCHES, FORECASTS, menuCost } from './data-menus.js?v=20261220a';
+import { ITEMS, FRIDGE_LEVELS, DECO_BONUS_CAP, BUFF_CAP } from './data-interior.js?v=20261220a';
+import { SHOP_LEVELS, gridOf } from './shop-levels.js?v=20261220a';
+import { staffTier } from './data-staff.js?v=20261220a';
+import { BAN } from './ban.js?v=20261220a';
 
 export const SAVE_KEY = 'chefmaster_shop_v1';
 export const SETTINGS_KEY = 'chefmaster_settings_v1';
@@ -52,7 +53,7 @@ export function newShop(name = '') {
 
 // 계정별 저장 칸 (반-번호). 로그인 전 기존 저장은 SAVE_KEY 그대로
 let scope = '';
-const keyOf = (id) => (id ? `${SAVE_KEY}:${id}` : SAVE_KEY);
+const keyOf = (id) => (id ? `${SAVE_KEY}:${BAN.home ? '' : BAN.key + ':'}${id}` : SAVE_KEY);
 export function setSaveScope(id) {
   scope = id || '';
 }
