@@ -407,6 +407,61 @@ behind|~ 뒤에||2
 in front of|~ 앞에||2
 under|~ 아래에||1
 on|~ 위에||1
+the U.S.|미국|🇺🇸|2
+albums|앨범들|📔|2
+buttons|단추들|🔘|2
+forks|포크들|🍴|2
+scissors|가위|✂️|2
+maps|지도들|🗺️|2
+spoons|숟가락들|🥄|2
+take pictures|사진을 찍다|📷|2
+borrow a pen|펜을 빌리다|🖊️|2
+bring animals|동물을 데려오다|🐕|2
+eat here|여기서 먹다|🍔|2
+sit here|여기에 앉다|🪑|2
+pencil case|필통|✏️|2
+bottle|물병|🧴|2
+textbook|교과서|📘|2
+top|팽이|🌀|2
+go shopping|쇼핑하러 가다|🛍️|2
+go to the movies|영화 보러 가다|🎬|2
+play a board game|보드게임을 하다|🎲|2
+read comic books|만화책을 읽다|📖|2
+go swimming|수영하러 가다|🏊|2
+join a science camp|과학 캠프에 참가하다|🔬|2
+learn taekwondo|태권도를 배우다|🥋|2
+grow tomatoes|토마토를 기르다|🍅|2
+visit my grandpa|할아버지 댁을 방문하다|👴|2
+go to the beach|해변에 가다|🏖️|2
+read many books|책을 많이 읽다|📚|2
+picked watermelons|수박을 땄다|🍉|2
+swam in the sea|바다에서 수영했다|🌊|2
+made chocolate cookies|초콜릿 쿠키를 만들었다|🍪|2
+visited my grandma|할머니 댁을 방문했다|👵|2
+went to a festival|축제에 갔다|🎪|2
+played basketball|농구를 했다|🏀|2
+carrot cake|당근 케이크|🥕|2
+beef steak|소고기 스테이크|🥩|2
+fruit salad|과일 샐러드|🥗|2
+tomato spaghetti|토마토 스파게티|🍝|2
+cheese pizza|치즈 피자|🍕|2
+orange juice|오렌지 주스|🧃|2
+tasty|맛있는|😋|2
+pants|바지|👖|2
+try on|입어 보다|👕|2
+get up|일어나다|⏰|2
+go to bed|잠자리에 들다|🛏️|2
+eat breakfast|아침을 먹다|🍳|2
+come home|집에 오다|🏠|2
+study English|영어를 공부하다|🔤|2
+go to school|학교에 가다|🏫|2
+subject|과목|📚|2
+favorite|가장 좋아하는|💖|2
+actor|배우|🎭|2
+pianist|피아니스트|🎹|2
+animal trainer|동물 조련사|🐬|2
+travel writer|여행 작가|✈️|2
+soccer player|축구 선수|⚽|2
 `.trim().split('\n').map((l) => { const [en, ko, pic, lv] = l.split('|'); return { en, ko, pic, lv: Number(lv) }; });
 export const WORDS = W;
 
@@ -495,6 +550,17 @@ export const DIALOGS = [
   // 기분
   { q: 'You look happy. What happened?', a: 'I got a gift from my uncle.', w: ['I have a headache.', 'I lost my bag.', "It's my uncle."], ko: '기뻐 보이네. 무슨 일 있었니?', lv: 3 },
   { q: 'Why are you sad?', a: 'Because I lost my dog.', w: ['Because I won the game.', 'Yes, I am sad.', 'I am a dog.'], ko: '왜 슬프니?', lv: 3 },
+  // 교과서 1~12단원 (천재 함순애)
+  { q: "What are these?", a: "They're forks.", w: ["It's a fork.", "I like forks.", "I'm from Canada."], ko: "이것들은 무엇이니?", lv: 2 },
+  { q: "Can I eat here?", a: "Yes, you can.", w: ["I'm from Korea.", "They're maps.", "It's mine."], ko: "여기서 먹어도 되나요?", lv: 2 },
+  { q: "Whose phone is this?", a: "It's Jiho's.", w: ["It's small.", "It's on the desk.", "It's ten."], ko: "이것은 누구의 전화기니?", lv: 2 },
+  { q: "Let's go swimming.", a: "Sounds good.", w: ["It's mine.", "I'm from India.", "They're socks."], ko: "수영하러 가자.", lv: 2 },
+  { q: "Have a good time.", a: "You, too.", w: ["It's Tina's.", "I'm busy.", "They're maps."], ko: "즐거운 시간 보내.", lv: 2 },
+  { q: "How was your weekend?", a: "It was great.", w: ["It's Sunday.", "I'm ten.", "It's mine."], ko: "주말 어땠니?", lv: 2 },
+  { q: "Do you want some more?", a: "No, thanks.", w: ["It's more.", "I'm in!", "You, too."], ko: "더 먹을래?", lv: 2 },
+  { q: "How much are the gloves?", a: "They are ten thousand won.", w: ["They are gloves.", "They are blue.", "They're mine."], ko: "장갑은 얼마예요?", lv: 2 },
+  { q: "What color do you want?", a: "I want black, please.", w: ["It's ten thousand won.", "I want a pizza.", "They're socks."], ko: "어떤 색을 원하니?", lv: 2 },
+  { q: "What's your favorite subject?", a: "My favorite subject is art.", w: ["My favorite color is red.", "I like pizza.", "It's my book."], ko: "네가 가장 좋아하는 과목은 뭐니?", lv: 2 },
 ];
 
 // 빈칸 완성: s(빈칸 ___), a(정답), w(오답 3), ko(뜻)
@@ -549,6 +615,54 @@ export const SENTENCES = [
   { s: 'Wash your ___ before eating.', a: 'hands', w: ['books', 'shoes', 'chairs'], ko: '먹기 전에 손을 씻어요.', lv: 1 },
   { s: 'There ___ three bananas on the table.', a: 'are', w: ['is', 'am', 'be'], ko: '탁자 위에 바나나가 세 개 있어요.', lv: 3 },
   { s: 'There ___ a cat under the chair.', a: 'is', w: ['are', 'am', 'be'], ko: '의자 아래에 고양이가 한 마리 있어요.', lv: 2 },
+  // 교과서 1~12단원 (천재 함순애)
+  { s: "Where are you ___?", a: "from", w: ["to", "at", "on"], ko: "너는 어디에서 왔니?", lv: 2 },
+  { s: "I'm from ___.", a: "France", w: ["India", "Canada", "Korea"], ko: "나는 프랑스에서 왔어.", lv: 2 },
+  { s: "This is my ___, Peter.", a: "cousin", w: ["teacher", "brother", "friend"], ko: "이 사람은 내 사촌 Peter야.", lv: 2 },
+  { s: "I can ___ well.", a: "skate", w: ["swim", "sing", "cook"], ko: "나는 스케이트를 잘 타.", lv: 2 },
+  { s: "What are ___?", a: "these", w: ["this", "that", "it"], ko: "이것들은 무엇이니?", lv: 2 },
+  { s: "What are ___?", a: "those", w: ["this", "that", "it"], ko: "저것들은 무엇이니?", lv: 2 },
+  { s: "They're ___.", a: "maps", w: ["forks", "spoons", "buttons"], ko: "그것들은 지도야.", lv: 2 },
+  { s: "I ___ them.", a: "collect", w: ["sell", "eat", "draw"], ko: "나는 그것들을 모아.", lv: 2 },
+  { s: "I have ___ dolls.", a: "many", w: ["much", "big", "old"], ko: "나는 인형이 많아.", lv: 2 },
+  { s: "___ I take pictures?", a: "Can", w: ["Do", "Am", "Is"], ko: "사진을 찍어도 되나요?", lv: 2 },
+  { s: "Can I ___ my dog?", a: "bring", w: ["eat", "read", "sing"], ko: "내 개를 데려와도 되나요?", lv: 2 },
+  { s: "You can ___ along the lake.", a: "walk", w: ["swim", "sleep", "cook"], ko: "호수를 따라 걸을 수 있어요.", lv: 2 },
+  { s: "You can't ___ a bike.", a: "ride", w: ["read", "eat", "sing"], ko: "자전거를 타면 안 돼요.", lv: 2 },
+  { s: "___ pen is this?", a: "Whose", w: ["Who", "What", "Where"], ko: "이것은 누구의 펜이니?", lv: 2 },
+  { s: "Whose ___ is that?", a: "bottle", w: ["book", "bag", "cap"], ko: "저것은 누구의 물병이니?", lv: 2 },
+  { s: "It's ___.", a: "mine", w: ["my", "me", "I"], ko: "그건 내 거야.", lv: 2 },
+  { s: "Let's go ___.", a: "shopping", w: ["swimming", "fishing", "camping"], ko: "쇼핑하러 가자.", lv: 2 },
+  { s: "How ___ at 3?", a: "about", w: ["old", "much", "many"], ko: "3시 어때?", lv: 2 },
+  { s: "Sorry, but I'm ___.", a: "busy", w: ["happy", "hungry", "tall"], ko: "미안하지만 나는 바빠.", lv: 2 },
+  { s: "What ___ you do this summer?", a: "will", w: ["did", "was", "is"], ko: "이번 여름에 무엇을 할 거니?", lv: 2 },
+  { s: "I'll ___ tomatoes.", a: "grow", w: ["eat", "buy", "wash"], ko: "나는 토마토를 기를 거야.", lv: 2 },
+  { s: "It will be ___.", a: "fun", w: ["sad", "cold", "late"], ko: "재미있을 거야.", lv: 2 },
+  { s: "Have a good ___.", a: "time", w: ["name", "book", "color"], ko: "즐거운 시간 보내.", lv: 2 },
+  { s: "How ___ your weekend?", a: "was", w: ["is", "are", "will"], ko: "주말 어땠니?", lv: 2 },
+  { s: "I ___ to a watermelon festival.", a: "went", w: ["go", "goes", "going"], ko: "나는 수박 축제에 갔어.", lv: 2 },
+  { s: "We ___ a great time.", a: "had", w: ["have", "has", "having"], ko: "우리는 즐거운 시간을 보냈어.", lv: 2 },
+  { s: "I ___ watermelons.", a: "picked", w: ["pick", "picks", "picking"], ko: "나는 수박을 땄어.", lv: 2 },
+  { s: "What ___ you like?", a: "would", w: ["did", "are", "can"], ko: "무엇을 드시겠어요?", lv: 2 },
+  { s: "I'd ___ a cheese pizza.", a: "like", w: ["look", "love", "learn"], ko: "치즈 피자 주세요.", lv: 2 },
+  { s: "Do you want some ___?", a: "more", w: ["much", "many", "old"], ko: "더 먹을래?", lv: 2 },
+  { s: "You can choose beef ___ chicken.", a: "or", w: ["to", "at", "of"], ko: "소고기나 닭고기를 고를 수 있어요.", lv: 2 },
+  { s: "It is ___!", a: "tasty", w: ["busy", "cold", "tall"], ko: "맛있어요!", lv: 2 },
+  { s: "How ___ are the socks?", a: "much", w: ["many", "old", "tall"], ko: "양말은 얼마예요?", lv: 2 },
+  { s: "They are ___ thousand won.", a: "twenty", w: ["ten", "thirty", "forty"], ko: "이만 원이에요.", lv: 2 },
+  { s: "What ___ do you want?", a: "color", w: ["time", "day", "name"], ko: "어떤 색을 원하니?", lv: 2 },
+  { s: "Try these pants ___.", a: "on", w: ["in", "up", "at"], ko: "이 바지를 입어 보세요.", lv: 2 },
+  { s: "They are too ___ for me.", a: "big", w: ["small", "new", "old"], ko: "나에게 너무 커요.", lv: 2 },
+  { s: "What ___ do you get up?", a: "time", w: ["color", "day", "name"], ko: "너는 몇 시에 일어나니?", lv: 2 },
+  { s: "I get ___ at 7.", a: "up", w: ["on", "in", "to"], ko: "나는 7시에 일어나.", lv: 2 },
+  { s: "I go to ___ at 8:30.", a: "school", w: ["bed", "bank", "zoo"], ko: "나는 8시 30분에 학교에 가.", lv: 2 },
+  { s: "I go to ___ at 10.", a: "bed", w: ["school", "bank", "zoo"], ko: "나는 10시에 잠자리에 들어.", lv: 2 },
+  { s: "What's your favorite ___?", a: "subject", w: ["color", "food", "animal"], ko: "네가 가장 좋아하는 과목은 뭐니?", lv: 2 },
+  { s: "My favorite subject is ___.", a: "math", w: ["art", "music", "science"], ko: "내가 가장 좋아하는 과목은 수학이야.", lv: 2 },
+  { s: "I'm ___ at drawing pictures.", a: "good", w: ["like", "well", "want"], ko: "나는 그림을 잘 그려.", lv: 2 },
+  { s: "What do you want to ___?", a: "be", w: ["do", "is", "am"], ko: "너는 무엇이 되고 싶니?", lv: 2 },
+  { s: "I want to be a soccer ___.", a: "player", w: ["teacher", "singer", "writer"], ko: "나는 축구 선수가 되고 싶어.", lv: 2 },
+  { s: "I like ___ the piano.", a: "playing", w: ["play", "plays", "played"], ko: "나는 피아노 치는 것을 좋아해.", lv: 2 },
 ];
 
 // 시계 그림 (SVG)

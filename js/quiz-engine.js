@@ -1,6 +1,6 @@
 // 퀴즈 엔진: 과목 비중, 적응형 난이도(기초→보통→도전), 중복 방지(최근 20문제), 오답 재출제, 정답률 통계
-import { generateMath, UNITS } from './math-g5.js?v=20261220k';
-import { WORDS, DIALOGS, SENTENCES, PICTURES } from './data-english-g5.js?v=20261220k';
+import { generateMath, UNITS } from './math-g5.js?v=20261223a';
+import { WORDS, DIALOGS, SENTENCES, PICTURES } from './data-english-g5.js?v=20261223a';
 
 const MEM_KEY = 'chefmaster_quiz_v1';
 const RECENT_MAX = 20;
@@ -15,10 +15,15 @@ export const LEVEL_NAME = { 1: '기초', 2: '보통', 3: '도전' };
 // 그림 문장 묶음 펼치기
 const PIC_ITEMS = PICTURES.flatMap((g, gi) => g.items.map(([pic, en], ii) => ({ gi, ii, pic, en, lv: g.lv })));
 // 어순 배열용 문장 (4~7단어)
+const OLD_D = 68, OLD_S = 50;
+const ordD = (d) => ({ en: d.a, ko: `(${d.ko}) 에 대한 대답`, lv: d.lv });
+const ordS = (s) => ({ en: s.s.replace('___', s.a), ko: s.ko, lv: s.lv });
 const ORDER_SRC = [
-  ...DIALOGS.map((d) => ({ en: d.a, ko: `(${d.ko}) 에 대한 대답`, lv: d.lv })),
-  ...SENTENCES.map((s) => ({ en: s.s.replace('___', s.a), ko: s.ko, lv: s.lv })),
+  ...DIALOGS.slice(0, OLD_D).map(ordD),
+  ...SENTENCES.slice(0, OLD_S).map(ordS),
   ...PIC_ITEMS.map((p) => ({ en: p.en, ko: p.pic, lv: p.lv })),
+  ...DIALOGS.slice(OLD_D).map(ordD),   // 12/23 교과서 1~12단원 — 예전 문제 번호가 밀리지 않게 뒤에 붙임
+  ...SENTENCES.slice(OLD_S).map(ordS),
 ].filter((o) => { const n = o.en.split(' ').length; return n >= 3 && n <= 7 && !o.en.includes('—'); });
 
 function loadMem(key = MEM_KEY) {
@@ -149,7 +154,8 @@ export class QuizEngine {
   wordQ(idx, mode) {
     const w = WORDS[idx];
     const key = `E_W_${idx}`;
-    const others = shuffle(WORDS.filter((o) => o.en !== w.en && o.ko !== w.ko && (mode !== 'picWord' || (o.pic && o.pic !== w.pic)))).slice(0, 3);
+    const long = w.en.includes(' ');   // 두 낱말 이상이면 보기도 두 낱말 이상으로 (길이만 보고 맞히지 않게)
+    const others = shuffle(WORDS.filter((o) => o.en !== w.en && o.ko !== w.ko && o.en.includes(' ') === long && (mode !== 'picWord' || (o.pic && o.pic !== w.pic)))).slice(0, 3);
     const opts = shuffle([w, ...others]);
     const base = { subject: 'eng', key, recentKey: key, word: w.en, explain: `${w.pic ? w.pic + ' ' : ''}${w.en} = ${w.ko}` };
     if (mode === 'spell' && /^[a-z]+$/.test(w.en)) {
